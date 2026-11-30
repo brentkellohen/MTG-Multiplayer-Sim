@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MTG Companion | Chaos, Planechase, Archenemy</title>
+    <title>MTG Companion | Chaos, Planechase, Archenemy, Horde</title>
     
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -110,7 +110,7 @@
                 <h3 class="text-2xl font-bold text-white flex items-center gap-2"><i data-lucide="clipboard-paste" class="text-indigo-400"></i> Import Custom List</h3>
                 <button onclick="app.closeImportModal()" class="text-slate-400 hover:text-white transition-colors p-1"><i data-lucide="x"></i></button>
             </div>
-            <p class="text-slate-400 text-sm mb-4">Paste your decklist in standard MTG format (e.g., <code>1 Day of Judgment</code> or <code>4 Lightning Bolt</code>) or a direct Archidekt list.</p>
+            <p id="importModalHint" class="text-slate-400 text-sm mb-4">Paste your decklist in standard MTG format (e.g., <code>1 Day of Judgment</code> or <code>4 Lightning Bolt</code>) or a direct Archidekt list.</p>
             <textarea id="importTextarea" class="w-full h-64 bg-slate-800 border border-slate-700 rounded-xl p-4 text-white font-mono text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 placeholder-slate-500 mb-4 hide-scrollbar" placeholder="1 Sol Ring&#10;1 Mana Crypt&#10;1 Day of Judgment..."></textarea>
             
             <div class="flex justify-end gap-3">
@@ -119,6 +119,20 @@
                     <i data-lucide="download" class="w-4 h-4"></i> Import Cards
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- Horde Graveyard Modal -->
+    <div id="graveyardModal" class="fixed inset-0 z-[180] hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 opacity-0 pointer-events-none modal-transition">
+        <div class="glass-panel rounded-2xl p-6 w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl border border-slate-700 transform scale-95 transition-transform duration-300" id="graveyardModalContent">
+            <div class="flex justify-between items-center mb-4 pb-4 border-b border-slate-700">
+                <div>
+                    <h3 class="text-2xl font-bold text-white flex items-center gap-2"><i data-lucide="scroll-text" class="text-emerald-400"></i> Horde Graveyard</h3>
+                    <p class="text-xs text-slate-400 mt-1">Milled cards and resolved spells. Check here for Flashback or other graveyard-castable cards on The Horde's turn.</p>
+                </div>
+                <button onclick="app.closeGraveyardModal()" class="text-slate-400 hover:text-white transition-colors p-1"><i data-lucide="x"></i></button>
+            </div>
+            <div id="graveyardList" class="flex-grow overflow-y-auto hide-scrollbar space-y-2"></div>
         </div>
     </div>
 
@@ -168,6 +182,20 @@
                         <li>The active Chaos card isn't considered "in play" and cannot be targeted or affected by spells/abilities. Any player may use abilities granted by the card, or if it has an immediate effect (like a board wipe), all players resolve it immediately.</li>
                     </ul>
                 </section>
+
+                <!-- Horde Magic Rules -->
+                <section>
+                    <h4 class="text-xl font-bold text-emerald-400 mb-3 flex items-center gap-2"><i data-lucide="swords" class="w-5 h-5"></i> Horde Magic</h4>
+                    <p class="mb-2">A cooperative multiplayer variant where all players (<strong>The Survivors</strong>) work together to defeat an automated deck (<strong>The Horde</strong>).</p>
+                    <ul class="list-disc pl-5 space-y-2 text-sm">
+                        <li><strong>Deck Construction:</strong> Standard Horde decks are 100 cards: 60 tokens and 40 regular non-token Magic cards that avoid complex targeting or choices.</li>
+                        <li><strong>The Survivors:</strong> Take simultaneous shared turns (like Two-Headed Giant), attack and block as a team, and each Survivor contributes 20 life to the shared group life total. Survivors get <strong>3 setup turns</strong> before The Horde takes its first turn, after which turns alternate normally.</li>
+                        <li><strong>The Horde's Turn:</strong> The Horde pilots itself with infinite mana (any required choices are made randomly). Each turn, reveal cards from the top of the Horde's library <strong>until a non-token card is revealed</strong>. All revealed tokens are cast, then the revealed non-token card is cast, followed by any cards in its hand or castable from its graveyard.</li>
+                        <li><strong>Combat:</strong> All creatures controlled by The Horde have <strong>Haste</strong> and <strong>"This creature must attack each turn if able."</strong></li>
+                        <li><strong>Damage &amp; Milling:</strong> The Horde has no life total. Damage dealt or life loss inflicted to The Horde causes it to <strong>mill that many cards</strong> instead (it cannot unmill).</li>
+                        <li><strong>Win Conditions:</strong> The Horde wins if the Survivors' group life total reaches 0 or below. The Survivors win when The Horde has no cards in its library, no cards in its hand, and no creatures on the battlefield.</li>
+                    </ul>
+                </section>
             </div>
         </div>
     </div>
@@ -187,7 +215,12 @@
             dieResult: null,
             notification: null,
             gridView: 'normal',
-            playLog: []
+            playLog: [],
+            hordeConfig: {
+                survivorsCount: 2,
+                setupTurns: 3
+            },
+            horde: null
         };
 
         // Hardcoded Presets as a fallback to avoid Scryfall rate limits / specific set query errors
@@ -237,6 +270,17 @@
                     { name: 'Archenemy (2010)', query: 'set:arc' },
                     { name: 'Archenemy: Nicol Bolas', query: 'set:e01' }
                 ]
+            },
+            horde: {
+                id: 'horde',
+                title: 'Horde',
+                icon: 'swords',
+                color: 'text-emerald-400',
+                bgHover: 'hover:border-emerald-500',
+                desc: 'A cooperative multiplayer format where Survivors team up to survive an automated Horde deck of tokens and spells.',
+                query: '(legal:vintage or t:token)',
+                actionLabel: 'Take Horde Turn',
+                presets: []
             }
         };
 
@@ -245,14 +289,61 @@
             init() {
                 this.render();
             },
+
+            escapeHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            },
+
+            isTokenCard(card) {
+                if (!card) return false;
+                if (typeof card._isHordeToken === 'boolean') return card._isHordeToken;
+                const layout = (card.layout || '').toLowerCase();
+                const typeLine = (card.type_line || '').toLowerCase();
+                return layout.includes('token') || typeLine.includes('token');
+            },
+
+            isInstantOrSorcery(card) {
+                if (!card) return false;
+                const typeLine = (card.type_line || '').toLowerCase();
+                return typeLine.includes('instant') || typeLine.includes('sorcery');
+            },
+
+            shuffleArray(arr) {
+                const copy = arr.slice();
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [copy[i], copy[j]] = [copy[j], copy[i]];
+                }
+                return copy;
+            },
+
+            summarizeCards(cards) {
+                if (!cards || cards.length === 0) return 'None';
+                const counts = new Map();
+                cards.forEach(c => {
+                    counts.set(c.name, (counts.get(c.name) || 0) + 1);
+                });
+                const parts = Array.from(counts.entries()).map(([name, qty]) => qty > 1 ? `${qty}x ${name}` : name);
+                if (parts.length > 4) {
+                    return `${parts.slice(0, 4).join(', ')} +${parts.length - 4} more`;
+                }
+                return parts.join(', ');
+            },
             
             goHome() {
+                this.closeGraveyardModal();
                 state.view = 'landing';
                 state.mode = null;
                 state.deck = [];
                 state.discard = [];
                 state.activeCard = null;
                 state.playLog = [];
+                state.horde = null;
                 this.render();
             },
 
@@ -261,12 +352,16 @@
                 state.view = 'builder';
                 state.searchResults = [];
                 state.searchQuery = '';
-                state.gridView = (modeId === 'chaos') ? 'zoom-out' : 'normal';
+                state.deck = [];
+                state.discard = [];
+                state.horde = null;
+                state.gridView = (modeId === 'chaos' || modeId === 'horde') ? 'zoom-out' : 'normal';
                 this.searchCards('');
                 this.render();
             },
 
             async searchCards(userQuery) {
+                state.searchQuery = userQuery;
                 state.isSearching = true;
                 this.render();
 
@@ -338,7 +433,17 @@
             openImportModal() {
                 const modal = document.getElementById('importModal');
                 const content = document.getElementById('importModalContent');
-                document.getElementById('importTextarea').value = '';
+                const textarea = document.getElementById('importTextarea');
+                const hint = document.getElementById('importModalHint');
+                textarea.value = '';
+
+                if (state.mode && state.mode.id === 'horde') {
+                    hint.innerHTML = 'Paste your Horde decklist in standard MTG format (e.g., <code>40 Zombie Token</code>, <code>10 2/2 Zombie Token</code>, <code>4 Endless Ranks of the Dead</code>) or an Archidekt list.';
+                    textarea.placeholder = '40 Zombie Token\n10 Zombie Giant Token\n4 Endless Ranks of the Dead\n4 Bad Moon\n2 Army of the Damned...';
+                } else {
+                    hint.innerHTML = 'Paste your decklist in standard MTG format (e.g., <code>1 Day of Judgment</code> or <code>4 Lightning Bolt</code>) or a direct Archidekt list.';
+                    textarea.placeholder = '1 Sol Ring\n1 Mana Crypt\n1 Day of Judgment...';
+                }
                 
                 modal.classList.remove('hidden');
                 void modal.offsetWidth; // trigger reflow
@@ -358,6 +463,36 @@
                 setTimeout(() => { modal.classList.add('hidden'); }, 300);
             },
 
+            async fetchHordeToken(tokenName, pt = null) {
+                const queries = [];
+                if (pt) {
+                    queries.push(`t:token layout:token pow=${pt.pow} tou=${pt.tou} -t:artifact -t:enchantment !"${tokenName}"`);
+                    queries.push(`t:token layout:token pow=${pt.pow} tou=${pt.tou} -t:artifact !"${tokenName}"`);
+                    queries.push(`t:token layout:token pow=${pt.pow} tou=${pt.tou} !"${tokenName}"`);
+                }
+                queries.push(`t:token layout:token -t:artifact -t:enchantment !"${tokenName}"`);
+                queries.push(`t:token layout:token -t:artifact !"${tokenName}"`);
+                queries.push(`t:token layout:token !"${tokenName}"`);
+                queries.push(`t:token name:"${tokenName}"`);
+
+                for (const q of queries) {
+                    try {
+                        const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(q)}`);
+                        if (res.ok) {
+                            const data = await res.json();
+                            const valid = (data.data || []).find(c => c.image_uris || (c.card_faces && c.card_faces[0].image_uris));
+                            if (valid) {
+                                valid._isHordeToken = true;
+                                return valid;
+                            }
+                        }
+                    } catch (err) {
+                        console.error('Token lookup error:', err);
+                    }
+                }
+                return null;
+            },
+
             async processImportList() {
                 const rawText = document.getElementById('importTextarea').value;
                 if (!rawText.trim()) {
@@ -370,64 +505,239 @@
                 btn.innerHTML = `<div class="spinner w-4 h-4 border-2"></div> Importing...`;
                 btn.disabled = true;
 
+                const isHorde = state.mode && state.mode.id === 'horde';
                 const lines = rawText.split('\n');
-                const requests = [];
+                const tokenReqMap = new Map();
+                const cardReqMap = new Map();
                 const lineRegex = /^(?:(\d+)x?\s+)?(.+)$/i;
+                const ignoredHeaders = new Set(['deck', 'sideboard', 'commander', 'companion', 'tokens', 'token', 'creatures', 'spells', 'artifacts', 'enchantments', 'instants', 'sorceries', 'lands', 'maybeboard']);
 
                 lines.forEach(line => {
                     const cleanLine = line.trim();
-                    if (!cleanLine || cleanLine.startsWith('//') || cleanLine.startsWith('#')) return; 
+                    if (!cleanLine || cleanLine.startsWith('//') || cleanLine.startsWith('#')) return;
+                    if (ignoredHeaders.has(cleanLine.replace(/:$/, '').toLowerCase())) return;
 
                     const match = cleanLine.match(lineRegex);
-                    if (match) {
-                        const qty = parseInt(match[1], 10) || 1;
-                        let cardName = match[2].trim();
-                        if(cardName.toLowerCase().startsWith('sb: ')) cardName = cardName.substring(4).trim();
-                        if (cardName) requests.push({ name: cardName, qty: qty });
+                    if (!match) return;
+
+                    const qty = parseInt(match[1], 10) || 1;
+                    let cardText = match[2].trim();
+                    if (cardText.toLowerCase().startsWith('sb: ')) cardText = cardText.substring(4).trim();
+
+                    // Strip Archidekt/Moxfield trailing markers like [Category], ^Tag^, *F*, *E*
+                    cardText = cardText
+                        .replace(/\s+\[[^\]]+\]/g, '')
+                        .replace(/\s+\^[^^]+\^/g, '')
+                        .replace(/\s+\*[A-Za-z]+\*/g, '')
+                        .trim();
+
+                    // Parse optional trailing set code & collector number: "Card Name (SET) 123"
+                    let setCode = null;
+                    let collectorNumber = null;
+                    const setMatch = cardText.match(/^(.+?)\s+\(([A-Za-z0-9]{2,6})\)(?:\s+([A-Za-z0-9-]+))?$/);
+                    if (setMatch) {
+                        const possibleSet = setMatch[2].toLowerCase();
+                        if (possibleSet !== 'token') {
+                            cardText = setMatch[1].trim();
+                            setCode = possibleSet;
+                            collectorNumber = setMatch[3] || null;
+                        }
+                    }
+
+                    if (!cardText) return;
+
+                    // Detect explicit token entries such as "40 Zombie Token", "20 2/2 Zombie Token", "Token: Zombie", "Zombie (Token)"
+                    let explicitTokenName = null;
+                    const prefixTokenMatch = cardText.match(/^token:\s*(.+)$/i);
+                    const suffixTokenMatch = cardText.match(/^(.+?)\s+(?:token|\(token\))$/i);
+                    if (prefixTokenMatch) {
+                        explicitTokenName = prefixTokenMatch[1].trim();
+                    } else if (suffixTokenMatch) {
+                        explicitTokenName = suffixTokenMatch[1].trim();
+                    }
+
+                    if (explicitTokenName && !setCode) {
+                        let pt = null;
+                        const ptMatch = explicitTokenName.match(/^(\d+)\/(\d+)\s+(.+)$/);
+                        if (ptMatch) {
+                            pt = { pow: ptMatch[1], tou: ptMatch[2] };
+                            explicitTokenName = ptMatch[3].trim();
+                        }
+                        const key = `${explicitTokenName.toLowerCase()}|${pt ? `${pt.pow}/${pt.tou}` : ''}`;
+                        if (tokenReqMap.has(key)) {
+                            tokenReqMap.get(key).qty += qty;
+                        } else {
+                            tokenReqMap.set(key, { name: explicitTokenName, pt, qty, display: cardText });
+                        }
+                    } else {
+                        const key = (setCode && collectorNumber)
+                            ? `set:${setCode}:${collectorNumber.toLowerCase()}`
+                            : `name:${cardText.toLowerCase()}`;
+                        if (cardReqMap.has(key)) {
+                            cardReqMap.get(key).qty += qty;
+                        } else {
+                            cardReqMap.set(key, { name: cardText, set: setCode, collectorNumber, qty });
+                        }
                     }
                 });
 
-                if (requests.length === 0) {
+                const tokenRequests = Array.from(tokenReqMap.values());
+                const cardRequests = Array.from(cardReqMap.values());
+
+                if (tokenRequests.length === 0 && cardRequests.length === 0) {
                     this.showNotification("Could not parse any valid cards from the list.");
                     this.resetImportBtn(btn, originalBtnContent);
                     return;
                 }
 
-                const chunks = [];
-                for (let i = 0; i < requests.length; i += 75) chunks.push(requests.slice(i, i + 75));
-
                 let totalAdded = 0;
                 let failedCards = [];
 
+                // 1. Resolve explicit token requests
+                for (let i = 0; i < tokenRequests.length; i++) {
+                    const req = tokenRequests[i];
+                    const tokenCard = await this.fetchHordeToken(req.name, req.pt);
+                    if (tokenCard) {
+                        for (let q = 0; q < req.qty; q++) {
+                            state.deck.push(JSON.parse(JSON.stringify(tokenCard)));
+                            totalAdded++;
+                        }
+                    } else {
+                        failedCards.push(req.display);
+                    }
+                    if (i < tokenRequests.length - 1) {
+                        await new Promise(r => setTimeout(r, 75));
+                    }
+                }
+
+                // 2. Resolve regular card requests via /cards/collection
+                const chunks = [];
+                for (let i = 0; i < cardRequests.length; i += 75) chunks.push(cardRequests.slice(i, i + 75));
+
+                const retryFrontFace = [];
+                const retryAsToken = [];
+
                 for (const chunk of chunks) {
                     try {
-                        const payload = { identifiers: chunk.map(req => ({ name: req.name })) };
+                        const identifiers = chunk.map(req =>
+                            (req.set && req.collectorNumber)
+                                ? { set: req.set, collector_number: req.collectorNumber }
+                                : { name: req.name }
+                        );
                         const response = await fetch('https://api.scryfall.com/cards/collection', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(payload)
+                            body: JSON.stringify({ identifiers })
                         });
 
                         if (response.ok) {
                             const data = await response.json();
-                            data.data.forEach(card => {
-                                const originalReq = chunk.find(r => r.name.toLowerCase() === card.name.toLowerCase() || card.name.toLowerCase().includes(r.name.toLowerCase()));
-                                const qty = originalReq ? originalReq.qty : 1;
-                                for(let i=0; i<qty; i++) {
+                            const matchedReqs = new Set();
+
+                            for (const card of (data.data || [])) {
+                                const cardNameLower = card.name.toLowerCase();
+                                const frontFaceLower = cardNameLower.split(' // ')[0];
+
+                                const originalReq = chunk.find(r => {
+                                    if (matchedReqs.has(r)) return false;
+                                    if (r.set && r.collectorNumber) {
+                                        return (card.set || '').toLowerCase() === r.set && String(card.collector_number || '').toLowerCase() === r.collectorNumber.toLowerCase();
+                                    }
+                                    const reqLower = r.name.toLowerCase();
+                                    return reqLower === cardNameLower || reqLower === frontFaceLower;
+                                });
+
+                                if (!originalReq) continue;
+                                matchedReqs.add(originalReq);
+
+                                // In Horde mode, if user wrote a bare token name like "40 Zombie" and Scryfall returned a double-faced token (e.g. "Snake // Zombie"), prefer a single-faced token.
+                                if (isHorde && card.layout === 'double_faced_token' && !originalReq.name.includes('//') && !originalReq.set) {
+                                    retryAsToken.push(originalReq);
+                                    continue;
+                                }
+
+                                for (let i = 0; i < originalReq.qty; i++) {
                                     state.deck.push(JSON.parse(JSON.stringify(card)));
                                     totalAdded++;
                                 }
-                            });
-                            if(data.not_found && data.not_found.length > 0) failedCards = failedCards.concat(data.not_found.map(nf => nf.name));
+                            }
+
+                            for (const req of chunk) {
+                                if (!matchedReqs.has(req)) {
+                                    if (req.name.includes('//')) {
+                                        retryFrontFace.push(req);
+                                    } else if (isHorde) {
+                                        retryAsToken.push(req);
+                                    } else {
+                                        failedCards.push(req.name);
+                                    }
+                                }
+                            }
                         }
-                    } catch (err) { console.error("Error fetching chunk:", err); }
+                    } catch (err) {
+                        console.error("Error fetching chunk:", err);
+                        failedCards = failedCards.concat(chunk.map(r => r.name));
+                    }
+                }
+
+                // 3. Retry double-sided cards using their front face name
+                if (retryFrontFace.length > 0) {
+                    try {
+                        const response = await fetch('https://api.scryfall.com/cards/collection', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                identifiers: retryFrontFace.map(r => ({ name: r.name.split('//')[0].trim() }))
+                            })
+                        });
+                        if (response.ok) {
+                            const data = await response.json();
+                            const matched = new Set();
+                            (data.data || []).forEach(card => {
+                                const front = card.name.toLowerCase().split(' // ')[0];
+                                const req = retryFrontFace.find(r => !matched.has(r) && r.name.toLowerCase().split('//')[0].trim() === front);
+                                if (req) {
+                                    matched.add(req);
+                                    for (let i = 0; i < req.qty; i++) {
+                                        state.deck.push(JSON.parse(JSON.stringify(card)));
+                                        totalAdded++;
+                                    }
+                                }
+                            });
+                            retryFrontFace.forEach(r => {
+                                if (!matched.has(r)) failedCards.push(r.name);
+                            });
+                        } else {
+                            failedCards = failedCards.concat(retryFrontFace.map(r => r.name));
+                        }
+                    } catch (err) {
+                        console.error("Error retrying double-sided cards:", err);
+                        failedCards = failedCards.concat(retryFrontFace.map(r => r.name));
+                    }
+                }
+
+                // 4. In Horde mode, retry unresolved or ambiguous token names via token search
+                for (let i = 0; i < retryAsToken.length; i++) {
+                    const req = retryAsToken[i];
+                    const tokenCard = await this.fetchHordeToken(req.name);
+                    if (tokenCard) {
+                        for (let q = 0; q < req.qty; q++) {
+                            state.deck.push(JSON.parse(JSON.stringify(tokenCard)));
+                            totalAdded++;
+                        }
+                    } else {
+                        failedCards.push(req.name);
+                    }
+                    if (i < retryAsToken.length - 1) {
+                        await new Promise(r => setTimeout(r, 75));
+                    }
                 }
 
                 this.resetImportBtn(btn, originalBtnContent);
                 this.closeImportModal();
                 
                 if (failedCards.length > 0) {
-                    this.showNotification(`Added ${totalAdded} cards. Failed to find: ${failedCards.slice(0,3).join(', ')}${failedCards.length > 3 ? '...' : ''}`);
+                    this.showNotification(`Added ${totalAdded} cards. Failed to find: ${failedCards.slice(0, 3).join(', ')}${failedCards.length > 3 ? '...' : ''}`);
                 } else {
                     this.showNotification(`Successfully imported ${totalAdded} cards!`);
                 }
@@ -456,6 +766,60 @@
                     content.classList.add('scale-95');
                     setTimeout(() => { modal.classList.add('hidden'); }, 300);
                 }
+            },
+
+            openGraveyardModal() {
+                this.renderGraveyardModalContent();
+                const modal = document.getElementById('graveyardModal');
+                const content = document.getElementById('graveyardModalContent');
+                modal.classList.remove('hidden');
+                void modal.offsetWidth;
+                modal.classList.remove('opacity-0', 'pointer-events-none');
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+                lucide.createIcons();
+            },
+
+            closeGraveyardModal() {
+                const modal = document.getElementById('graveyardModal');
+                const content = document.getElementById('graveyardModalContent');
+                if (!modal || modal.classList.contains('hidden')) return;
+                modal.classList.add('opacity-0', 'pointer-events-none');
+                content.classList.remove('scale-100');
+                content.classList.add('scale-95');
+                setTimeout(() => { modal.classList.add('hidden'); }, 300);
+            },
+
+            renderGraveyardModalContent() {
+                const listEl = document.getElementById('graveyardList');
+                if (!listEl) return;
+
+                if (state.discard.length === 0) {
+                    listEl.innerHTML = `<div class="text-slate-500 text-center py-12 italic">The Horde's graveyard is empty.</div>`;
+                    return;
+                }
+
+                const reversed = state.discard.map((card, idx) => ({ card, idx })).reverse();
+                listEl.innerHTML = reversed.map(({ card, idx }) => {
+                    const isTok = this.isTokenCard(card);
+                    return `
+                        <div class="flex items-center justify-between gap-3 bg-slate-800/80 border border-slate-700 rounded-xl p-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <img src="${this.getCardImage(card)}" class="w-10 h-14 rounded object-cover border border-slate-600 flex-shrink-0" alt="${this.escapeHtml(card.name)}">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-bold text-white truncate">${this.escapeHtml(card.name)}</span>
+                                        <span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${isTok ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40' : 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/40'}">${isTok ? 'Token' : 'Spell'}</span>
+                                    </div>
+                                    <div class="text-xs text-slate-400 truncate">${this.escapeHtml(card.type_line || '')}</div>
+                                </div>
+                            </div>
+                            <button onclick="app.exileFromGraveyard(${idx})" class="text-xs bg-slate-700 hover:bg-rose-600 text-slate-200 hover:text-white px-3 py-1.5 rounded-lg font-semibold transition-colors flex-shrink-0" title="Remove from graveyard (e.g., after Flashback or exile)">
+                                Exile
+                            </button>
+                        </div>
+                    `;
+                }).join('');
             },
 
             handleSearch(event) {
@@ -502,6 +866,49 @@
                 this.render();
             },
 
+            adjustHordeCardQty(cardId, delta) {
+                if (delta > 0) {
+                    const sample = state.deck.find(c => c.id === cardId);
+                    if (!sample) return;
+                    for (let i = 0; i < delta; i++) {
+                        state.deck.push(JSON.parse(JSON.stringify(sample)));
+                    }
+                } else if (delta < 0) {
+                    let toRemove = Math.abs(delta);
+                    for (let i = state.deck.length - 1; i >= 0 && toRemove > 0; i--) {
+                        if (state.deck[i].id === cardId) {
+                            state.deck.splice(i, 1);
+                            toRemove--;
+                        }
+                    }
+                }
+                this.render();
+            },
+
+            toggleHordeCardToken(cardId) {
+                const sample = state.deck.find(c => c.id === cardId);
+                if (!sample) return;
+                const nextValue = !this.isTokenCard(sample);
+                state.deck.forEach(c => {
+                    if (c.id === cardId) c._isHordeToken = nextValue;
+                });
+                this.render();
+            },
+
+            removeHordeCardGroup(cardId) {
+                state.deck = state.deck.filter(c => c.id !== cardId);
+                this.render();
+            },
+
+            adjustHordeConfig(field, delta) {
+                if (field === 'survivorsCount') {
+                    state.hordeConfig.survivorsCount = Math.max(1, Math.min(8, state.hordeConfig.survivorsCount + delta));
+                } else if (field === 'setupTurns') {
+                    state.hordeConfig.setupTurns = Math.max(0, Math.min(5, state.hordeConfig.setupTurns + delta));
+                }
+                this.render();
+            },
+
             clearDeck() {
                 state.deck = [];
                 this.render();
@@ -519,12 +926,59 @@
                 if (state.playLog.length > 50) state.playLog.pop();
             },
 
+            saveHordeSnapshot() {
+                if (!state.horde) return;
+                const { history, ...hordeSnapshot } = state.horde;
+                state.horde.history.push(JSON.parse(JSON.stringify({
+                    deck: state.deck,
+                    discard: state.discard,
+                    horde: hordeSnapshot
+                })));
+                if (state.horde.history.length > 50) state.horde.history.shift();
+            },
+
             startGame() {
                 if (state.deck.length === 0) {
                     this.showNotification("Add at least one card to your deck to start!");
                     return;
                 }
-                state.deck = state.deck.sort(() => Math.random() - 0.5);
+
+                if (state.mode.id === 'horde') {
+                    state.deck = this.shuffleArray(state.deck);
+                    state.discard = [];
+                    state.activeCard = null;
+                    state.dieResult = null;
+                    state.playLog = [];
+                    state.view = 'game';
+
+                    const survivorsCount = state.hordeConfig.survivorsCount;
+                    const setupTurns = state.hordeConfig.setupTurns;
+                    const initialLife = survivorsCount * 20;
+
+                    state.horde = {
+                        survivorsCount,
+                        survivorLife: initialLife,
+                        setupTurnsTotal: setupTurns,
+                        setupTurnCurrent: setupTurns > 0 ? 1 : 0,
+                        hordeTurn: 0,
+                        currentWave: [],
+                        lastMilled: [],
+                        outcome: null,
+                        history: []
+                    };
+
+                    if (setupTurns > 0) {
+                        this.logAction('Game Start', `${survivorsCount} Survivors (${initialLife} life) • ${setupTurns} setup turns`);
+                    } else {
+                        this.logAction('Game Start', `${survivorsCount} Survivors (${initialLife} life) • No setup turns`);
+                    }
+
+                    this.render();
+                    return;
+                }
+
+                state.deck = this.shuffleArray(state.deck);
+                state.discard = [];
                 state.activeCard = state.deck.shift();
                 state.view = 'game';
                 state.dieResult = null;
@@ -535,6 +989,159 @@
                     this.logAction(actionName, state.activeCard.name);
                 }
                 
+                this.render();
+            },
+
+            advanceSetupTurn() {
+                if (!state.horde || state.horde.setupTurnCurrent <= 0) return;
+
+                if (state.horde.setupTurnCurrent < state.horde.setupTurnsTotal) {
+                    this.saveHordeSnapshot();
+                    state.horde.setupTurnCurrent += 1;
+                    state.horde.lastMilled = [];
+                    this.logAction('Setup Phase', `Survivors Setup Turn ${state.horde.setupTurnCurrent} of ${state.horde.setupTurnsTotal}`);
+                    this.render();
+                } else {
+                    // Setup turns complete: immediately start Horde Turn 1
+                    this.takeHordeTurn(true);
+                }
+            },
+
+            takeHordeTurn(fromSetupEnd = false) {
+                if (!state.horde) return;
+                if (state.horde.outcome) return;
+
+                if (state.deck.length === 0) {
+                    this.showNotification("The Horde's library is empty! Clear remaining creatures and hand to win.");
+                    return;
+                }
+
+                this.saveHordeSnapshot();
+
+                if (fromSetupEnd) {
+                    state.horde.setupTurnCurrent = 0;
+                }
+
+                // Move previous wave's non-token instants & sorceries to the Horde graveyard
+                if (state.horde.currentWave.length > 0) {
+                    state.horde.currentWave.forEach(card => {
+                        if (!this.isTokenCard(card) && this.isInstantOrSorcery(card)) {
+                            state.discard.push(card);
+                        }
+                    });
+                }
+
+                state.horde.lastMilled = [];
+                state.horde.hordeTurn += 1;
+
+                // Reveal cards from top of library until a non-token card is revealed
+                const wave = [];
+                while (state.deck.length > 0) {
+                    const revealed = state.deck.shift();
+                    wave.push(revealed);
+                    if (!this.isTokenCard(revealed)) {
+                        break;
+                    }
+                }
+
+                state.horde.currentWave = wave;
+                this.logAction(`Horde Turn ${state.horde.hordeTurn}`, this.summarizeCards(wave));
+
+                if (state.deck.length === 0) {
+                    this.logAction('Library Empty', 'Clear remaining Horde creatures & hand to win!');
+                    this.showNotification("The Horde's library is now empty!");
+                }
+
+                this.render();
+            },
+
+            millHorde(amount) {
+                if (!state.horde) return;
+                const count = parseInt(amount, 10);
+                if (!count || count <= 0) {
+                    this.showNotification("Enter a damage amount of at least 1.");
+                    return;
+                }
+                if (state.deck.length === 0) {
+                    this.showNotification("The Horde's library is already empty!");
+                    return;
+                }
+
+                this.saveHordeSnapshot();
+                const actualCount = Math.min(count, state.deck.length);
+                const milled = [];
+                for (let i = 0; i < actualCount; i++) {
+                    const card = state.deck.shift();
+                    state.discard.push(card);
+                    milled.push(card);
+                }
+
+                state.horde.lastMilled = milled;
+                this.logAction(`Milled ${actualCount}`, this.summarizeCards(milled));
+
+                if (state.deck.length === 0) {
+                    this.logAction('Library Empty', 'Clear remaining Horde creatures & hand to win!');
+                    this.showNotification("The Horde's library is now empty!");
+                } else {
+                    this.showNotification(`Horde milled ${actualCount} card${actualCount === 1 ? '' : 's'} from damage.`);
+                }
+
+                this.render();
+            },
+
+            millHordeFromInput(event) {
+                if (event) event.preventDefault();
+                const input = document.getElementById('hordeMillInput');
+                if (!input) return;
+                const val = parseInt(input.value, 10);
+                if (!val || val <= 0) {
+                    this.showNotification("Enter a valid damage amount to mill.");
+                    return;
+                }
+                input.value = '';
+                this.millHorde(val);
+            },
+
+            adjustSurvivorLife(delta) {
+                if (!state.horde) return;
+                this.saveHordeSnapshot();
+                state.horde.survivorLife += delta;
+                this.logAction('Survivors Life', `${delta > 0 ? '+' : ''}${delta} (now ${state.horde.survivorLife})`);
+
+                if (state.horde.survivorLife <= 0 && !state.horde.outcome) {
+                    state.horde.outcome = 'horde_wins';
+                    this.logAction('Defeat', 'Survivors life reached 0 — The Horde wins!');
+                } else if (state.horde.survivorLife > 0 && state.horde.outcome === 'horde_wins') {
+                    state.horde.outcome = null;
+                }
+
+                this.render();
+            },
+
+            sendWaveCardToGraveyard(waveIdx) {
+                if (!state.horde || !state.horde.currentWave[waveIdx]) return;
+                this.saveHordeSnapshot();
+                const [card] = state.horde.currentWave.splice(waveIdx, 1);
+                state.discard.push(card);
+                this.logAction('To Graveyard', card.name);
+                this.render();
+            },
+
+            exileFromGraveyard(discardIdx) {
+                if (!state.horde || !state.discard[discardIdx]) return;
+                this.saveHordeSnapshot();
+                const [card] = state.discard.splice(discardIdx, 1);
+                this.logAction('Exiled', `${card.name} (from graveyard)`);
+                this.render();
+                this.renderGraveyardModalContent();
+                lucide.createIcons();
+            },
+
+            declareSurvivorsVictory() {
+                if (!state.horde) return;
+                this.saveHordeSnapshot();
+                state.horde.outcome = 'survivors_win';
+                this.logAction('Victory', 'Horde library, hand, and battlefield cleared — Survivors win!');
                 this.render();
             },
 
@@ -550,7 +1157,7 @@
                     if (state.discard.length > 0) {
                         this.showNotification("Deck empty. Reshuffling discard pile!");
                         this.logAction('System', 'Reshuffled Discard Pile');
-                        state.deck = state.discard.sort(() => Math.random() - 0.5);
+                        state.deck = this.shuffleArray(state.discard);
                         state.discard = [];
                         state.activeCard = state.deck.shift();
                         
@@ -566,6 +1173,21 @@
             },
 
             undoLastAction() {
+                if (state.mode && state.mode.id === 'horde' && state.horde) {
+                    if (!state.horde.history || state.horde.history.length === 0) {
+                        this.showNotification("Nothing to undo!");
+                        return;
+                    }
+                    const prev = state.horde.history.pop();
+                    const historyRef = state.horde.history;
+                    state.deck = prev.deck;
+                    state.discard = prev.discard;
+                    state.horde = { ...prev.horde, history: historyRef };
+                    this.logAction('Undo', 'Reverted last Horde action');
+                    this.render();
+                    return;
+                }
+
                 if (state.discard.length === 0 && !state.dieResult) {
                     this.showNotification("Nothing to undo!");
                     return;
@@ -627,15 +1249,19 @@
                     headerStatus.innerHTML = `<span class="text-white">${state.mode.title}</span> &bull; Deck Builder`;
                     appDiv.innerHTML = this.renderBuilder();
                 } else if (state.view === 'game') {
-                    headerStatus.innerHTML = `<span class="text-white">${state.mode.title}</span> &bull; Cards Remaining: ${state.deck.length}`;
+                    if (state.mode && state.mode.id === 'horde') {
+                        headerStatus.innerHTML = `<span class="text-white">${state.mode.title}</span> &bull; Library: ${state.deck.length} &bull; Graveyard: ${state.discard.length}`;
+                    } else {
+                        headerStatus.innerHTML = `<span class="text-white">${state.mode.title}</span> &bull; Cards Remaining: ${state.deck.length}`;
+                    }
                     appDiv.innerHTML = this.renderGame();
                 }
 
                 if (state.notification) {
                     appDiv.innerHTML += `
-                        <div class="fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-indigo-600 text-white px-6 py-3 rounded-full shadow-2xl z-[100] flex items-center gap-2 animate-bounce">
+                        <div class="fixed bottom-24 left-1/2 transform -translate-x-1/2 bg-indigo-600 text-white px-6 py-3 rounded-full shadow-2xl z-[100] flex items-center gap-2 animate-bounce pointer-events-none">
                             <i data-lucide="info" class="w-5 h-5"></i>
-                            ${state.notification}
+                            ${this.escapeHtml(state.notification)}
                         </div>
                     `;
                 }
@@ -645,12 +1271,12 @@
 
             renderLanding() {
                 return `
-                <div class="max-w-6xl mx-auto px-6 py-12 flex-grow flex flex-col justify-center">
+                <div class="max-w-7xl mx-auto px-6 py-12 flex-grow flex flex-col justify-center">
                     <div class="text-center mb-16">
                         <h2 class="text-4xl md:text-5xl font-extrabold mb-4">Choose Your Battlefield</h2>
                         <p class="text-slate-400 max-w-2xl mx-auto text-lg">Enhance your casual multiplayer games. Select a format below to build your deck and access a digital game board companion.</p>
                     </div>
-                    <div class="grid md:grid-cols-3 gap-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                         ${Object.values(MODES).map(mode => `
                             <button onclick="app.selectMode('${mode.id}')" class="glass-panel p-8 rounded-2xl text-left card-hover border border-slate-700 ${mode.bgHover} group flex flex-col h-full">
                                 <div class="w-14 h-14 rounded-full bg-slate-800 flex items-center justify-center mb-6 border border-slate-600 group-hover:border-slate-400 transition-colors">
@@ -669,6 +1295,7 @@
 
             renderBuilder() {
                 const isPlane = state.mode.id === 'planechase';
+                const isHorde = state.mode.id === 'horde';
                 
                 let gridClass = 'grid gap-6 auto-rows-max';
                 let containerClass = isPlane ? 'card-container-plane' : 'card-container-normal';
@@ -698,12 +1325,12 @@
                 `;
 
                 let importBtnHtml = '';
-                if (state.mode.id === 'chaos') {
-                     importBtnHtml = `
+                if (state.mode.id === 'chaos' || state.mode.id === 'horde') {
+                    importBtnHtml = `
                         <button onclick="app.openImportModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 px-4 py-3 rounded-xl font-semibold transition-colors flex items-center gap-2 whitespace-nowrap" title="Paste a custom decklist">
                             <i data-lucide="clipboard-paste" class="w-4 h-4"></i> Import List
                         </button>
-                     `;
+                    `;
                 }
 
                 let resultsHtml = '';
@@ -721,8 +1348,8 @@
                                             <img src="${this.getCardImage(card)}" class="w-full h-full object-cover" alt="icon">
                                         </div>
                                         <div>
-                                            <div class="font-bold text-slate-200">${card.name}</div>
-                                            <div class="text-xs text-slate-400">${card.type_line || ''}</div>
+                                            <div class="font-bold text-slate-200">${this.escapeHtml(card.name)}</div>
+                                            <div class="text-xs text-slate-400">${this.escapeHtml(card.type_line || '')}</div>
                                         </div>
                                     </div>
                                     <div class="add-overlay bg-indigo-600/0 text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white px-3 py-1 rounded-md text-sm transition-all flex items-center gap-1">
@@ -735,7 +1362,7 @@
                         resultsHtml = `<div class="${gridClass}">
                             ${state.searchResults.map((card, idx) => `
                                 <div id="card-el-${idx}" class="relative group cursor-pointer card-hover bg-slate-900 rounded-xl overflow-hidden shadow-lg border border-slate-700 ${containerClass}" onclick="app.addCardToDeck('${card.id}', 'card-el-${idx}')">
-                                    <img src="${this.getCardImage(card)}" class="${imgClass}" alt="${card.name}" loading="lazy">
+                                    <img src="${this.getCardImage(card)}" class="${imgClass}" alt="${this.escapeHtml(card.name)}" loading="lazy">
                                     <div class="add-overlay absolute inset-0 bg-indigo-500/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm z-10">
                                         <span class="bg-indigo-600 text-white px-3 py-1 rounded-lg text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i> Add</span>
                                     </div>
@@ -766,16 +1393,97 @@
                     `;
                 }
 
-                const deckHtml = state.deck.length === 0
-                    ? `<div class="text-slate-500 text-sm text-center py-10 border-2 border-dashed border-slate-700 rounded-xl">Your deck is empty.<br>Click cards to add them.</div>`
-                    : `<div class="flex flex-col gap-2 max-h-[40vh] overflow-y-auto hide-scrollbar pr-2" id="deckContainer">
-                        ${state.deck.map((card, i) => `
-                            <div class="flex items-center justify-between bg-slate-800 p-2 rounded-lg border border-slate-700">
-                                <span class="text-sm font-medium truncate flex-grow pr-2">${card.name}</span>
-                                <button onclick="app.removeCardFromDeck(${i})" class="text-red-400 hover:text-red-300 p-1 rounded-md hover:bg-slate-700 transition-colors"><i data-lucide="x" class="w-4 h-4"></i></button>
+                let hordeBreakdownHtml = '';
+                let hordeSettingsHtml = '';
+                let deckHtml = '';
+
+                if (isHorde) {
+                    const tokenCount = state.deck.filter(c => this.isTokenCard(c)).length;
+                    const spellCount = state.deck.length - tokenCount;
+
+                    hordeBreakdownHtml = `
+                        <div class="flex items-center justify-between gap-2 mb-3 text-xs">
+                            <span class="bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 px-2 py-1 rounded-md font-semibold flex-1 text-center">${tokenCount} Tokens</span>
+                            <span class="bg-indigo-600/20 text-indigo-300 border border-indigo-500/40 px-2 py-1 rounded-md font-semibold flex-1 text-center">${spellCount} Spells</span>
+                        </div>
+                    `;
+
+                    if (state.deck.length === 0) {
+                        deckHtml = `<div class="text-slate-500 text-sm text-center py-8 px-3 border-2 border-dashed border-slate-700 rounded-xl">Your Horde deck is empty.<br>Click cards or use <strong>Import List</strong>.<br><span class="text-xs text-slate-500 block mt-2">Standard: 60 tokens &amp; 40 spells.</span></div>`;
+                    } else {
+                        const groupedMap = new Map();
+                        state.deck.forEach(card => {
+                            if (groupedMap.has(card.id)) {
+                                groupedMap.get(card.id).qty += 1;
+                            } else {
+                                groupedMap.set(card.id, { card, qty: 1 });
+                            }
+                        });
+                        const groups = Array.from(groupedMap.values());
+
+                        deckHtml = `<div class="flex flex-col gap-2 max-h-[34vh] overflow-y-auto hide-scrollbar pr-1" id="deckContainer">
+                            ${groups.map(({ card, qty }) => {
+                                const isTok = this.isTokenCard(card);
+                                return `
+                                    <div class="bg-slate-800 p-2 rounded-lg border border-slate-700 flex flex-col gap-1.5">
+                                        <div class="flex items-center justify-between gap-1.5">
+                                            <span class="text-xs font-bold px-1.5 py-0.5 rounded bg-slate-700 text-white flex-shrink-0">${qty}&times;</span>
+                                            <span class="text-sm font-medium truncate flex-grow">${this.escapeHtml(card.name)}</span>
+                                            <button onclick="app.removeHordeCardGroup('${card.id}')" class="text-red-400 hover:text-red-300 p-1 rounded-md hover:bg-slate-700 transition-colors flex-shrink-0" title="Remove all copies"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-1">
+                                            <button onclick="app.toggleHordeCardToken('${card.id}')" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded border transition-colors ${isTok ? 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-600/30' : 'bg-indigo-600/20 text-indigo-300 border-indigo-500/40 hover:bg-indigo-600/30'}" title="Click to toggle Token / Spell classification">
+                                                ${isTok ? 'Token' : 'Spell'}
+                                            </button>
+                                            <div class="flex items-center gap-1">
+                                                <button onclick="app.adjustHordeCardQty('${card.id}', -1)" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-1.5 py-0.5 rounded font-semibold transition-colors" title="Remove 1">-1</button>
+                                                <button onclick="app.adjustHordeCardQty('${card.id}', 1)" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-1.5 py-0.5 rounded font-semibold transition-colors" title="Add 1">+1</button>
+                                                <button onclick="app.adjustHordeCardQty('${card.id}', 5)" class="text-xs bg-slate-700 hover:bg-emerald-600 text-slate-200 hover:text-white px-1.5 py-0.5 rounded font-semibold transition-colors" title="Add 5 copies">+5</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>`;
+                    }
+
+                    const groupLife = state.hordeConfig.survivorsCount * 20;
+                    hordeSettingsHtml = `
+                        <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3 mb-4 space-y-2.5 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-300 font-semibold">Survivors <span class="text-slate-400 font-normal">(${groupLife} life)</span></span>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="app.adjustHordeConfig('survivorsCount', -1)" class="w-6 h-6 rounded bg-slate-700 hover:bg-slate-600 text-white font-bold flex items-center justify-center">-</button>
+                                    <span class="w-5 text-center font-bold text-white">${state.hordeConfig.survivorsCount}</span>
+                                    <button onclick="app.adjustHordeConfig('survivorsCount', 1)" class="w-6 h-6 rounded bg-slate-700 hover:bg-slate-600 text-white font-bold flex items-center justify-center">+</button>
+                                </div>
                             </div>
-                        `).join('')}
-                       </div>`;
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-300 font-semibold">Setup Turns</span>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="app.adjustHordeConfig('setupTurns', -1)" class="w-6 h-6 rounded bg-slate-700 hover:bg-slate-600 text-white font-bold flex items-center justify-center">-</button>
+                                    <span class="w-5 text-center font-bold text-white">${state.hordeConfig.setupTurns}</span>
+                                    <button onclick="app.adjustHordeConfig('setupTurns', 1)" class="w-6 h-6 rounded bg-slate-700 hover:bg-slate-600 text-white font-bold flex items-center justify-center">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    deckHtml = state.deck.length === 0
+                        ? `<div class="text-slate-500 text-sm text-center py-10 border-2 border-dashed border-slate-700 rounded-xl">Your deck is empty.<br>Click cards to add them.</div>`
+                        : `<div class="flex flex-col gap-2 max-h-[40vh] overflow-y-auto hide-scrollbar pr-2" id="deckContainer">
+                            ${state.deck.map((card, i) => `
+                                <div class="flex items-center justify-between bg-slate-800 p-2 rounded-lg border border-slate-700">
+                                    <span class="text-sm font-medium truncate flex-grow pr-2">${this.escapeHtml(card.name)}</span>
+                                    <button onclick="app.removeCardFromDeck(${i})" class="text-red-400 hover:text-red-300 p-1 rounded-md hover:bg-slate-700 transition-colors"><i data-lucide="x" class="w-4 h-4"></i></button>
+                                </div>
+                            `).join('')}
+                           </div>`;
+                }
+
+                const searchPlaceholder = isHorde
+                    ? 'Search Scryfall (e.g. t:token zombie, bad moon, c:black)...'
+                    : 'Search Scryfall (e.g. set:arc, c:blue, theme)...';
 
                 return `
                 <div class="flex flex-col md:flex-row flex-grow h-[calc(100vh-73px)] overflow-hidden">
@@ -784,7 +1492,7 @@
                             <form onsubmit="app.handleSearch(event)" class="flex gap-3 flex-grow min-w-[250px]">
                                 <div class="relative flex-grow">
                                     <i data-lucide="search" class="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5"></i>
-                                    <input type="text" id="searchInput" placeholder="Search Scryfall (e.g. set:arc, c:blue, theme)..." value="${state.searchQuery}" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 placeholder-slate-500">
+                                    <input type="text" id="searchInput" placeholder="${searchPlaceholder}" value="${this.escapeHtml(state.searchQuery)}" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 placeholder-slate-500">
                                 </div>
                                 <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-3 rounded-xl font-semibold transition-colors">Search</button>
                             </form>
@@ -798,16 +1506,18 @@
                     
                     <div class="w-full md:w-80 glass-panel border-l border-slate-700 flex flex-col p-6 shadow-2xl z-20">
                         ${presetHtml}
-                        <div class="flex justify-between items-center mb-4 mt-2">
+                        <div class="flex justify-between items-center mb-3 mt-2">
                             <h3 class="text-lg font-bold">Current Deck</h3>
                             <div class="flex items-center gap-2">
                                 <span class="bg-indigo-600/30 text-indigo-300 px-2 py-1 rounded-md text-xs font-bold border border-indigo-500/50">${state.deck.length} Cards</span>
                                 ${state.deck.length > 0 ? `<button onclick="app.clearDeck()" class="text-slate-400 hover:text-red-400 transition-colors p-1" title="Clear Deck"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
                             </div>
                         </div>
-                        <div class="flex-grow mb-6">
+                        ${hordeBreakdownHtml}
+                        <div class="flex-grow mb-4 overflow-hidden">
                             ${deckHtml}
                         </div>
+                        ${hordeSettingsHtml}
                         <button onclick="app.startGame()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-4 rounded-xl font-bold text-lg transition-colors shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2">
                             <i data-lucide="play" class="w-5 h-5"></i> Start Game
                         </button>
@@ -816,6 +1526,10 @@
             },
 
             renderGame() {
+                if (state.mode && state.mode.id === 'horde') {
+                    return this.renderHordeGame();
+                }
+
                 if (!state.activeCard && state.deck.length === 0 && state.discard.length === 0) {
                     return `
                     <div class="flex-grow flex flex-col items-center justify-center p-6">
@@ -867,10 +1581,10 @@
                             ${state.playLog.map((log, i) => `
                                 <div class="bg-slate-800/80 rounded p-2 text-sm border border-slate-700/50 flex flex-col gap-1 ${i === 0 ? 'border-indigo-500/30 bg-indigo-900/20' : 'opacity-75'}">
                                     <div class="flex justify-between items-center text-xs">
-                                        <span class="font-bold text-indigo-300">${log.action}</span>
+                                        <span class="font-bold text-indigo-300">${this.escapeHtml(log.action)}</span>
                                         <span class="text-slate-500">${log.time}</span>
                                     </div>
-                                    <div class="text-slate-200 truncate font-medium">${log.detail}</div>
+                                    <div class="text-slate-200 truncate font-medium">${this.escapeHtml(log.detail)}</div>
                                 </div>
                             `).join('')}
                         </div>
@@ -888,7 +1602,7 @@
                     
                     <div class="relative z-10 flex-grow flex items-center justify-center p-4 md:p-8 overflow-hidden md:pr-72">
                         <div class="flex items-center justify-center w-full h-full">
-                            ${state.activeCard ? `<img src="${this.getCardImage(state.activeCard)}" class="rounded-2xl shadow-2xl shadow-black border border-slate-700/50 ${gameImgClass}" alt="${state.activeCard.name}">` : `<div class="text-2xl font-bold text-slate-500">Deck Empty</div>`}
+                            ${state.activeCard ? `<img src="${this.getCardImage(state.activeCard)}" class="rounded-2xl shadow-2xl shadow-black border border-slate-700/50 ${gameImgClass}" alt="${this.escapeHtml(state.activeCard.name)}">` : `<div class="text-2xl font-bold text-slate-500">Deck Empty</div>`}
                         </div>
                     </div>
 
@@ -900,6 +1614,340 @@
                         <button onclick="app.nextCard()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-8 py-4 rounded-xl font-bold text-lg flex items-center gap-2 shadow-lg shadow-indigo-900/30 transition-colors z-30">
                             ${state.mode.actionLabel} <i data-lucide="arrow-right-circle" class="w-5 h-5"></i>
                         </button>
+                    </div>
+                </div>`;
+            },
+
+            renderHordeGame() {
+                const horde = state.horde;
+                if (!horde) {
+                    return `
+                    <div class="flex-grow flex flex-col items-center justify-center p-6">
+                        <div class="w-20 h-20 bg-slate-800 rounded-full flex items-center justify-center mb-6 border border-slate-700 shadow-xl">
+                            <i data-lucide="alert-circle" class="w-10 h-10 text-red-400"></i>
+                        </div>
+                        <h2 class="text-3xl font-bold mb-2">No Horde Game Active</h2>
+                        <button onclick="app.goHome()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-8 py-3 rounded-xl font-semibold transition-colors">Return to Setup</button>
+                    </div>`;
+                }
+
+                const featuredCard = horde.currentWave.length > 0
+                    ? horde.currentWave[horde.currentWave.length - 1]
+                    : (horde.lastMilled.length > 0 ? horde.lastMilled[horde.lastMilled.length - 1] : null);
+
+                const inSetup = horde.setupTurnCurrent > 0;
+                const remainingTokens = state.deck.filter(c => this.isTokenCard(c)).length;
+                const remainingSpells = state.deck.length - remainingTokens;
+
+                const logHtml = `
+                    <div class="w-72 glass-panel border-l border-slate-700 p-4 hidden md:flex flex-col z-30 shadow-2xl overflow-hidden flex-shrink-0">
+                        <div class="flex justify-between items-center mb-4 border-b border-slate-700 pb-2">
+                            <h3 class="font-bold flex items-center gap-2"><i data-lucide="history" class="w-4 h-4 text-emerald-400"></i> Play Log</h3>
+                            <button onclick="app.undoLastAction()" class="text-xs bg-slate-700 hover:bg-slate-600 px-2 py-1 rounded text-slate-300 transition-colors flex items-center gap-1">
+                                <i data-lucide="undo-2" class="w-3 h-3"></i> Undo
+                            </button>
+                        </div>
+                        <div class="flex-grow overflow-y-auto hide-scrollbar flex flex-col gap-2">
+                            ${state.playLog.length === 0 ? `<p class="text-slate-500 text-sm text-center italic mt-4">Game started...</p>` : ''}
+                            ${state.playLog.map((log, i) => `
+                                <div class="bg-slate-800/80 rounded p-2 text-sm border border-slate-700/50 flex flex-col gap-1 ${i === 0 ? 'border-emerald-500/40 bg-emerald-900/20' : 'opacity-75'}">
+                                    <div class="flex justify-between items-center text-xs">
+                                        <span class="font-bold text-emerald-300">${this.escapeHtml(log.action)}</span>
+                                        <span class="text-slate-500">${log.time}</span>
+                                    </div>
+                                    <div class="text-slate-200 text-xs font-medium break-words">${this.escapeHtml(log.detail)}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+
+                // Outcome banner
+                let outcomeBannerHtml = '';
+                if (horde.outcome === 'horde_wins') {
+                    outcomeBannerHtml = `
+                        <div class="glass-panel border-2 border-rose-500/70 bg-rose-950/70 rounded-2xl p-5 mb-5 flex flex-wrap items-center justify-between gap-4 shadow-2xl">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 rounded-full bg-rose-600/30 border border-rose-400/50 flex items-center justify-center">
+                                    <i data-lucide="skull" class="w-6 h-6 text-rose-300"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-xl font-extrabold text-white">The Horde Wins!</h3>
+                                    <p class="text-sm text-rose-200">The Survivors' group life total fell to ${horde.survivorLife}.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="app.undoLastAction()" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">Undo</button>
+                                <button onclick="app.goHome()" class="bg-rose-600 hover:bg-rose-500 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">Return Home</button>
+                            </div>
+                        </div>
+                    `;
+                } else if (horde.outcome === 'survivors_win') {
+                    outcomeBannerHtml = `
+                        <div class="glass-panel border-2 border-emerald-500/70 bg-emerald-950/70 rounded-2xl p-5 mb-5 flex flex-wrap items-center justify-between gap-4 shadow-2xl">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 rounded-full bg-emerald-600/30 border border-emerald-400/50 flex items-center justify-center">
+                                    <i data-lucide="trophy" class="w-6 h-6 text-emerald-300"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-xl font-extrabold text-white">The Survivors Win!</h3>
+                                    <p class="text-sm text-emerald-200">The Horde has been completely defeated with ${horde.survivorLife} group life remaining.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="app.undoLastAction()" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">Undo</button>
+                                <button onclick="app.goHome()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">Return Home</button>
+                            </div>
+                        </div>
+                    `;
+                } else if (state.deck.length === 0) {
+                    outcomeBannerHtml = `
+                        <div class="glass-panel border border-emerald-500/60 bg-emerald-950/40 rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="shield-check" class="w-6 h-6 text-emerald-400 flex-shrink-0"></i>
+                                <div>
+                                    <div class="font-bold text-emerald-300">Horde Library Empty!</div>
+                                    <div class="text-xs text-slate-300">The Survivors win once The Horde has no cards in its library, no cards in hand, and no creatures on the battlefield.</div>
+                                </div>
+                            </div>
+                            <button onclick="app.declareSurvivorsVictory()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-sm font-bold transition-colors whitespace-nowrap">
+                                Board Cleared &mdash; Survivors Win!
+                            </button>
+                        </div>
+                    `;
+                }
+
+                // Recently milled banner
+                let milledBannerHtml = '';
+                if (horde.lastMilled && horde.lastMilled.length > 0) {
+                    milledBannerHtml = `
+                        <div class="glass-panel border border-rose-500/40 bg-rose-950/30 rounded-xl px-4 py-2.5 mb-5 flex items-center justify-between gap-3 text-sm">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <i data-lucide="flame" class="w-4 h-4 text-rose-400 flex-shrink-0"></i>
+                                <span class="font-bold text-rose-300 flex-shrink-0">Milled ${horde.lastMilled.length}:</span>
+                                <span class="text-slate-200 truncate">${this.escapeHtml(this.summarizeCards(horde.lastMilled))}</span>
+                            </div>
+                            <button onclick="app.openGraveyardModal()" class="text-xs text-rose-300 hover:text-white underline flex-shrink-0">View Graveyard</button>
+                        </div>
+                    `;
+                }
+
+                // Center stage content
+                let stageHtml = '';
+                if (inSetup) {
+                    stageHtml = `
+                        <div class="flex-grow flex items-center justify-center">
+                            <div class="glass-panel rounded-2xl p-8 max-w-xl w-full text-center border border-emerald-500/30 shadow-2xl">
+                                <div class="w-16 h-16 rounded-full bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center mx-auto mb-5">
+                                    <i data-lucide="shield" class="w-8 h-8 text-emerald-400"></i>
+                                </div>
+                                <span class="text-xs font-extrabold uppercase tracking-widest text-emerald-400">Setup Phase</span>
+                                <h2 class="text-3xl font-extrabold text-white mt-1 mb-3">Survivors Turn ${horde.setupTurnCurrent} of ${horde.setupTurnsTotal}</h2>
+                                <p class="text-slate-300 text-sm leading-relaxed mb-6">
+                                    The Survivors take simultaneous turns (like Two-Headed Giant) to build defenses before The Horde takes its first turn. Each Survivor contributes 20 life to the shared pool.
+                                </p>
+                                <div class="grid grid-cols-3 gap-3 text-xs bg-slate-900/60 border border-slate-700/80 rounded-xl p-4">
+                                    <div>
+                                        <div class="text-slate-400 uppercase font-bold">Library</div>
+                                        <div class="text-xl font-extrabold text-white mt-0.5">${state.deck.length}</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-slate-400 uppercase font-bold">Tokens</div>
+                                        <div class="text-xl font-extrabold text-emerald-400 mt-0.5">${remainingTokens}</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-slate-400 uppercase font-bold">Spells</div>
+                                        <div class="text-xl font-extrabold text-indigo-400 mt-0.5">${remainingSpells}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else if (horde.currentWave.length === 0) {
+                    stageHtml = `
+                        <div class="flex-grow flex items-center justify-center">
+                            <div class="glass-panel rounded-2xl p-8 max-w-lg w-full text-center border border-slate-700 shadow-2xl">
+                                <div class="w-16 h-16 rounded-full bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center mx-auto mb-4">
+                                    <i data-lucide="swords" class="w-8 h-8 text-emerald-400"></i>
+                                </div>
+                                <h2 class="text-2xl font-extrabold text-white mb-2">Ready for The Horde</h2>
+                                <p class="text-slate-400 text-sm">Click <strong>Take Horde Turn</strong> below to reveal cards from the top of the library until a non-token card is revealed.</p>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    // Separate tokens (grouped by card.id) and non-token spells (preserving original wave indices)
+                    const tokenGroups = new Map();
+                    const nonTokens = [];
+                    let totalTokensInWave = 0;
+
+                    horde.currentWave.forEach((card, idx) => {
+                        if (this.isTokenCard(card)) {
+                            totalTokensInWave += 1;
+                            if (tokenGroups.has(card.id)) {
+                                tokenGroups.get(card.id).qty += 1;
+                            } else {
+                                tokenGroups.set(card.id, { card, qty: 1 });
+                            }
+                        } else {
+                            nonTokens.push({ card, idx });
+                        }
+                    });
+
+                    const waveSummaryText = [
+                        totalTokensInWave > 0 ? `${totalTokensInWave} Token${totalTokensInWave === 1 ? '' : 's'}` : null,
+                        nonTokens.length > 0 ? `${nonTokens.length} Spell${nonTokens.length === 1 ? '' : 's'}` : null
+                    ].filter(Boolean).join(' + ');
+
+                    const tokenCardsHtml = Array.from(tokenGroups.values()).map(({ card, qty }) => `
+                        <div class="flex flex-col items-center">
+                            <div class="mb-2 bg-emerald-600/90 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-lg border border-emerald-400/50">
+                                ${qty}&times; Token
+                            </div>
+                            <div class="relative w-44 md:w-52 rounded-2xl overflow-hidden shadow-2xl shadow-black border-2 border-emerald-500/50 bg-slate-900 card-hover">
+                                <img src="${this.getCardImage(card)}" class="w-full h-auto block" alt="${this.escapeHtml(card.name)}">
+                            </div>
+                            <span class="mt-2 text-xs font-semibold text-emerald-300 text-center max-w-[13rem] truncate">${qty}&times; ${this.escapeHtml(card.name)}</span>
+                        </div>
+                    `).join('');
+
+                    const spellCardsHtml = nonTokens.map(({ card, idx }) => `
+                        <div class="flex flex-col items-center">
+                            <div class="mb-2 bg-indigo-600/90 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-lg border border-indigo-400/50">
+                                Cast Spell
+                            </div>
+                            <div class="relative w-52 md:w-64 rounded-2xl overflow-hidden shadow-2xl shadow-black border-2 border-indigo-400/70 bg-slate-900 card-hover">
+                                <img src="${this.getCardImage(card)}" class="w-full h-auto block" alt="${this.escapeHtml(card.name)}">
+                            </div>
+                            <div class="mt-2 flex items-center gap-2">
+                                <span class="text-xs font-bold text-white max-w-[11rem] truncate">${this.escapeHtml(card.name)}</span>
+                                <button onclick="app.sendWaveCardToGraveyard(${idx})" class="text-[11px] bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 hover:text-white px-2 py-0.5 rounded-md transition-colors" title="Send card to Horde graveyard">
+                                    To Graveyard
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+
+                    stageHtml = `
+                        <div class="flex-grow flex flex-col justify-center">
+                            <div class="text-center mb-5">
+                                <div class="inline-flex items-center gap-2 bg-slate-800/80 border border-slate-700 px-3 py-1 rounded-full text-xs text-slate-300 mb-2">
+                                    <span class="font-bold text-emerald-400">Horde Turn ${horde.hordeTurn}</span>
+                                    <span>&bull;</span>
+                                    <span>Cast ${waveSummaryText}</span>
+                                </div>
+                                <div class="text-xs text-slate-400">
+                                    Infinite mana &bull; All Horde creatures have <strong class="text-slate-200">Haste</strong> and <strong class="text-slate-200">must attack if able</strong> &bull; Cast graveyard &amp; hand cards if able
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-start justify-center gap-6 pb-2">
+                                ${tokenCardsHtml}
+                                ${spellCardsHtml}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // Primary action button
+                let primaryBtnHtml = '';
+                if (inSetup) {
+                    const isFinalSetup = horde.setupTurnCurrent >= horde.setupTurnsTotal;
+                    const label = isFinalSetup
+                        ? 'Begin Horde Turn 1'
+                        : `End Setup Turn (${horde.setupTurnCurrent}/${horde.setupTurnsTotal})`;
+                    primaryBtnHtml = `
+                        <button onclick="app.advanceSetupTurn()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-7 py-4 rounded-xl font-bold text-base md:text-lg flex items-center gap-2 shadow-lg shadow-indigo-900/30 transition-colors" ${horde.outcome ? 'disabled' : ''}>
+                            ${label} <i data-lucide="arrow-right-circle" class="w-5 h-5"></i>
+                        </button>
+                    `;
+                } else if (state.deck.length > 0) {
+                    primaryBtnHtml = `
+                        <button onclick="app.takeHordeTurn()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-7 py-4 rounded-xl font-bold text-base md:text-lg flex items-center gap-2 shadow-lg shadow-indigo-900/30 transition-colors ${horde.outcome ? 'opacity-50 cursor-not-allowed' : ''}" ${horde.outcome ? 'disabled' : ''}>
+                            Take Horde Turn <i data-lucide="swords" class="w-5 h-5"></i>
+                        </button>
+                    `;
+                } else {
+                    primaryBtnHtml = `
+                        <button onclick="app.declareSurvivorsVictory()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-7 py-4 rounded-xl font-bold text-base md:text-lg flex items-center gap-2 shadow-lg shadow-emerald-900/30 transition-colors ${horde.outcome ? 'opacity-50 cursor-not-allowed' : ''}" ${horde.outcome ? 'disabled' : ''}>
+                            Board Cleared &mdash; Survivors Win! <i data-lucide="trophy" class="w-5 h-5"></i>
+                        </button>
+                    `;
+                }
+
+                return `
+                <div class="flex-grow flex flex-col relative overflow-hidden bg-mtg-dark h-[calc(100vh-73px)]">
+                    ${featuredCard ? `
+                        <div class="absolute inset-0 z-0 opacity-20 pointer-events-none">
+                            <img src="${this.getCardImage(featuredCard)}" class="w-full h-full object-cover blur-3xl scale-110" alt="Background">
+                        </div>
+                    ` : ''}
+
+                    <div class="relative z-10 flex-grow flex overflow-hidden">
+                        <div class="flex-grow flex flex-col p-4 md:p-6 overflow-y-auto hide-scrollbar">
+                            <!-- Horde Top HUD -->
+                            <div class="glass-panel rounded-2xl p-3 md:p-4 border border-slate-700 mb-5 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-full bg-slate-800 border border-slate-600 flex items-center justify-center flex-shrink-0">
+                                        <i data-lucide="${inSetup ? 'shield' : 'swords'}" class="w-5 h-5 text-emerald-400"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">${inSetup ? 'Survivors Setup' : `Horde Turn ${horde.hordeTurn}`}</div>
+                                        <div class="text-sm font-semibold text-white">${inSetup ? `Turn ${horde.setupTurnCurrent} of ${horde.setupTurnsTotal}` : `${horde.survivorsCount} Survivor${horde.survivorsCount === 1 ? '' : 's'} vs. The Horde`}</div>
+                                    </div>
+                                </div>
+
+                                <!-- Survivors Group Life -->
+                                <div class="flex items-center gap-2 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2">
+                                    <i data-lucide="heart" class="w-4 h-4 text-rose-400"></i>
+                                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400 hidden sm:inline">Survivors Life</span>
+                                    <button onclick="app.adjustSurvivorLife(-5)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-600 text-xs font-bold text-slate-200 hover:text-white transition-colors">-5</button>
+                                    <button onclick="app.adjustSurvivorLife(-1)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-600 text-xs font-bold text-slate-200 hover:text-white transition-colors">-1</button>
+                                    <span class="text-xl font-extrabold min-w-[2.5rem] text-center ${horde.survivorLife <= 10 ? 'text-rose-400' : 'text-white'}">${horde.survivorLife}</span>
+                                    <button onclick="app.adjustSurvivorLife(1)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-xs font-bold text-slate-200 hover:text-white transition-colors">+1</button>
+                                    <button onclick="app.adjustSurvivorLife(5)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-xs font-bold text-slate-200 hover:text-white transition-colors">+5</button>
+                                </div>
+
+                                <!-- Library & Graveyard -->
+                                <div class="flex items-center gap-2">
+                                    <div class="bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold flex items-center gap-1.5" title="Remaining Horde Library">
+                                        <i data-lucide="layers" class="w-4 h-4 text-emerald-400"></i>
+                                        <span class="text-white">${state.deck.length}</span>
+                                        <span class="text-slate-400">Library</span>
+                                    </div>
+                                    <button onclick="app.openGraveyardModal()" class="bg-slate-900/70 hover:bg-slate-800 border border-slate-700 hover:border-emerald-500/50 rounded-xl px-3 py-2 text-xs font-bold flex items-center gap-1.5 transition-colors" title="View Horde Graveyard">
+                                        <i data-lucide="scroll-text" class="w-4 h-4 text-indigo-400"></i>
+                                        <span class="text-white">${state.discard.length}</span>
+                                        <span class="text-slate-400">Graveyard</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            ${outcomeBannerHtml}
+                            ${milledBannerHtml}
+                            ${stageHtml}
+                        </div>
+
+                        ${logHtml}
+                    </div>
+
+                    <!-- Bottom Control Bar -->
+                    <div class="relative z-40 glass-panel border-t border-slate-700 p-4 md:p-5 flex flex-wrap items-center justify-center gap-3 md:gap-4">
+                        <button onclick="app.undoLastAction()" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-4 rounded-xl font-bold flex items-center justify-center shadow-lg transition-colors md:hidden" title="Undo">
+                            <i data-lucide="undo-2" class="w-5 h-5"></i>
+                        </button>
+
+                        <!-- Damage / Mill Horde Controls -->
+                        <form onsubmit="app.millHordeFromInput(event)" class="flex items-center gap-2 bg-slate-800/90 border border-slate-700 rounded-xl p-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-rose-300 px-1.5 flex items-center gap-1">
+                                <i data-lucide="flame" class="w-4 h-4"></i> Damage / Mill
+                            </span>
+                            <button type="button" onclick="app.millHorde(1)" class="bg-slate-700 hover:bg-rose-600 text-white px-3 py-2 rounded-lg text-sm font-bold transition-colors" title="Deal 1 damage (mill 1 card)">1</button>
+                            <button type="button" onclick="app.millHorde(5)" class="bg-slate-700 hover:bg-rose-600 text-white px-3 py-2 rounded-lg text-sm font-bold transition-colors" title="Deal 5 damage (mill 5 cards)">5</button>
+                            <input type="number" id="hordeMillInput" min="1" placeholder="X" class="w-16 bg-slate-900 border border-slate-700 rounded-lg py-2 px-2.5 text-sm text-white text-center focus:outline-none focus:border-rose-500">
+                            <button type="submit" class="bg-rose-600 hover:bg-rose-500 text-white px-3.5 py-2 rounded-lg text-sm font-bold transition-colors">Mill</button>
+                        </form>
+
+                        ${primaryBtnHtml}
                     </div>
                 </div>`;
             }
