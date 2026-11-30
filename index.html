@@ -216,6 +216,7 @@
             notification: null,
             gridView: 'normal',
             playLog: [],
+            selectedPreset: '',
             hordeConfig: {
                 survivorsCount: 2,
                 setupTurns: 3
@@ -229,6 +230,351 @@
             'set:pc2': ["Astral Arena", "Bloodhill Bastion", "Celestine Reef", "Chaotic Aether", "Edge of Malacol", "Furnace Layer", "Gavony", "Glen Elendra", "Grand Ossuary", "Grove of the Dreampods", "Hedron Fields of Agadeem", "Horizon Boughs", "Interplanar Tunnel", "Jund", "Kessig", "Kharasha Foothills", "Kilnspire District", "Lair of the Ashen Idol", "Lethe Lake", "Mirrored Depths", "Morphic Tide", "Mount Keralia", "Nephalia", "Norn's Dominion", "Onakke Catacomb", "Orochi Colony", "Orzhova", "Planewide Disaster", "Prahv", "Quicksilver Sea", "Reality Shaping", "Selesnya Loft-Gardens", "Stensia", "Takenuma", "Talon Gates", "Time Distortion", "Trail of the Mage-Rings", "Truga Jungle", "Windriddle Palaces", "Zephyr Epicenter"],
             'set:arc': ["A Reckoning Approaches", "Approach My Molten Realm", "Behold the Power of Destruction", "Choose Your Champion", "Dance, Pathetic Marionette", "Delusions of Mediocrity", "Embrace My Diabolical Vision", "Every Hope Shall Vanish", "Every Last Vestige Shall Rot", "Evil Comes to Fruition", "Feed the Machine", "I Bask in Your Silent Awe", "I Call on the Ancient Magics", "I Delight in Your Convulsions", "I Know All, I See All", "Ignite the Cloneforge!", "Into the Earthen Maw", "Introductions Are in Order", "Know Naught but Fire", "Look Skyward and Despair", "May Civilization Collapse", "Mortal Flesh Is Weak", "My Crushing Masterstroke", "My Genius Knows No Bounds", "My Undead Horde Awakens", "My Wish Is Your Command", "Nature Demands an Offering", "Nature Shields Its Own", "Nothing Can Stop Me Now", "Only Blood Ends Your Agonies", "Realms Befitting My Majesty", "Roots of All Evil", "Rotted Ones, Lay Siege", "Surrender Your Thoughts", "The Dead Shall Serve", "The Fate of the Flammable", "The Iron Caltrops of Doom", "The Pieces Are Coming Together", "The Very Soil Shall Shake", "Tooth, Claw, and Tail", "Which of You Burns Brightest?", "Your Fate Is Thrice Sealed", "Your Puny Minds Cannot Fathom", "Your Will Is Not Your Own"],
             'set:e01': ["A Display of My Dark Power", "Because I Have Willed It", "Behold My Grandeur", "Bow to My Command", "Choose Your Demise", "Delight in the Hunt", "Every Dream a Nightmare", "Forbidding Spirit", "Know Evil", "Makin' Extras", "My Laughter Echoes", "No One Will Hear Your Cries", "Pay Tribute to Me", "Power Without Equal", "Secret Summoning", "The Mighty Will Fall", "There Is No Refuge", "This World Belongs to Me", "What's Yours Is Now Mine", "When Will You Learn?"]
+        };
+
+        // Verified Scryfall token printings used by hordemagic.com Horde deck presets
+        const HORDE_TOKENS = {
+            zombie: { set: 'tmdd', cn: '10', isToken: true },
+            zombieDecayed: { set: 'tsoc', cn: '12', isToken: true },
+            zombieGiant: { set: 'tbbd', cn: '4', isToken: true },
+            cleric: { set: 'tdom', cn: '4', isToken: true },
+            devil: { set: 'tdsc', cn: '7', isToken: true },
+            demon: { set: 'tclb', cn: '7', isToken: true },
+            cyberman: { set: 'twho', cn: '24', isToken: true },
+            dalek: { set: 'twho', cn: '12', isToken: true },
+            ooze: { set: 'ttmc', cn: '1', isToken: true },
+            goblin: { set: 'tecl', cn: '6', isToken: true },
+            goblinWizard: { set: 'tm21', cn: '8', isToken: true },
+            giantWizard: { set: 'tkhm', cn: '6', isToken: true },
+            eldraziScion: { set: 'tm3c', cn: '3', isToken: true },
+            humanSoldier: { set: 'thob', cn: '2', isToken: true },
+            tentacle: { set: 'tmkc', cn: '9', isToken: true },
+            squid: { set: 'tfic', cn: '5', isToken: true },
+            kraken11: { set: 'tmom', cn: '4', isToken: true },
+            kraken88: { set: 'tiko', cn: '6', isToken: true },
+            kraken99: { set: 'tmh3', cn: '11', isToken: true },
+            construct: { set: 'tkld', cn: '2', isToken: true },
+            skeleton: { set: 'tafr', cn: '6', isToken: true },
+            ninja: { set: 'ttmt', cn: '5', isToken: true },
+            dragon: { set: 'tund', cn: '4', isToken: true },
+            golem: { set: 'teoc', cn: '13', isToken: true },
+            orcArmy: { set: 'tltr', cn: '5', isToken: true },
+            wraith: { set: 'tltc', cn: '7', isToken: true },
+            metallicSliver: { set: 'ttsr', cn: '15', isToken: true },
+            eldraziHorror: { set: 'tinr', cn: '1', isToken: true },
+            horror: { set: 'tc14', cn: '15', isToken: true },
+            vampire: { set: 'tinr', cn: '7', isToken: true },
+            vampireKnight: { set: 'tmoc', cn: '20', isToken: true }
+        };
+
+        // Preconstructed Horde Deck Presets based on https://hordemagic.com/horde-deck-lists/
+        const HORDE_PRESETS = {
+            'horde:zombies': {
+                name: 'Zombies Horde',
+                cards: [
+                    [127, 'Zombie', HORDE_TOKENS.zombie], [60, 'Zombie (Decayed)', HORDE_TOKENS.zombieDecayed], [13, 'Zombie Giant', HORDE_TOKENS.zombieGiant],
+                    [3, 'Corpse Knight'], [6, 'Death Baron'], [5, 'Diregraf Captain'], [3, 'Dread Slaver'], [2, 'Eternal Skylord'],
+                    [4, 'Fleshbag Marauder'], [2, 'Ghoultree'], [1, 'Gleaming Overseer'], [2, 'Grave Titan'], [3, 'Gray Merchant of Asphodel'],
+                    [1, 'Josu Vess, Lich Knight'], [2, 'Lotleth Giant'], [1, 'Mournwillow'], [3, 'Noosegraf Mob'], [2, 'Noxious Ghoul'],
+                    [4, 'Plague Belcher'], [3, 'Soulless One'], [5, 'Unbreathing Horde'], [2, 'Undead Alchemist'], [18, 'Undead Servant'],
+                    [4, 'Undead Warchief'], [1, 'Vengeful Pharaoh'], [2, 'Vulturous Zombie'],
+                    [2, 'Zombie Apocalypse'], [1, 'End Hostilities'], [1, 'Endless Ranks of the Dead'], [1, 'Footbottom Feast'], [1, 'Tainted Remedy'],
+                    [2, 'Plague Wind'], [2, 'Throne of the God-Pharaoh'], [1, 'Graf Harvest'], [2, 'Grave Betrayal'], [1, 'Creeping Corrosion'],
+                    [1, 'Aether Snap'], [1, 'Army of the Damned'], [3, 'Awaken the Erstwhile'], [1, 'Barter in Blood'], [1, 'Call to the Grave']
+                ]
+            },
+            'horde:angels-and-demons': {
+                name: 'Angels and Demons Horde',
+                cards: [
+                    [60, 'Cleric', HORDE_TOKENS.cleric], [82, 'Devil', HORDE_TOKENS.devil], [11, 'Demon', HORDE_TOKENS.demon],
+                    [5, 'Whisper, Blood Liturgist'], [1, 'Lyzolda, the Blood Witch'], [1, 'Karlach, Fury of Avernus'], [1, 'Raphael, Fiendish Savior'],
+                    [1, 'Vile Deacon'], [4, 'Shadow-Rite Priest'], [1, 'Pious Evangel'], [3, 'Priest of the Blood Rite'], [11, "Demon's Disciple"],
+                    [9, 'Havoc Jester'], [4, 'Hellrider'], [8, 'Mayhem Devil'], [6, 'Pyretic Prankster'], [7, 'Scourge Devil'],
+                    [2, 'Tibalt, Rakish Instigator'], [4, 'Rite of Belzenlok'],
+                    [1, "Be'lakor, the Dark Master"], [1, 'Griselbrand'], [1, 'Demonlord Belzenlok'], [1, 'Jerren, Corrupted Bishop'],
+                    [1, 'Kothophed, Soul Hoarder'], [1, 'Nefarox, Overlord of Grixis'], [1, 'Ob Nixilis, Unshackled'], [1, 'Orca, Siege Demon'],
+                    [1, 'Orcus, Prince of Undeath'], [1, 'Rakdos the Defiler'], [1, 'Rakdos, the Showstopper'], [1, 'Ravenous Demon'],
+                    [1, 'Razaketh, the Foulblooded'], [1, 'Shimatsu the Bloodcloaked'], [1, 'Westvale Abbey'],
+                    [1, 'Balor'], [1, 'Defiler of Souls'], [1, 'Demon of Catastrophes'], [1, 'Demon of Dark Schemes'], [1, 'Demon of Loathing'],
+                    [1, 'Demon of Wailing Agonies'], [1, 'Demonic Taskmaster'], [1, 'Demonlord of Ashmouth'], [2, 'Desecration Demon'],
+                    [1, 'Butcher of the Horde'], [9, 'Carnifex Demon'], [2, 'Abhorrent Overlord'], [1, 'Apocalypse Demon'],
+                    [1, 'Archfiend of Depravity'], [1, 'Archfiend of Despair'], [4, 'Archfiend of Sorrows'], [1, 'Archfiend of Spite'],
+                    [1, 'Doom Whisperer'], [1, 'Dreadfeast Demon'], [5, 'Dreadhound'], [2, 'Eater of Hope'], [1, 'Embodiment of Agonies'],
+                    [10, 'Goremand'], [1, 'Harvester of Souls'], [1, 'Herald of Torment'], [1, 'Indulgent Tormentor'], [1, 'Liege of the Pit'],
+                    [1, 'Lord of the Forsaken'], [1, 'Lord of the Pit'], [1, 'Lord of the Void'], [1, 'Minion of Leshrac'],
+                    [1, 'Overseer of the Damned'], [2, 'Rakshasa Debaser'], [1, 'Razorjaw Oni'], [1, 'Reaper from the Abyss'],
+                    [1, 'Shadowborn Demon'], [1, 'Shadowgrange Archfiend'], [2, 'Tyrannical Pitlord'], [1, 'Woebringer Demon'], [2, 'Xathrid Demon']
+                ]
+            },
+            'horde:dr-who-cyberman': {
+                name: 'Dr. Who Cyberman Horde',
+                cards: [
+                    [100, 'Cyberman', HORDE_TOKENS.cyberman], [100, 'Dalek', HORDE_TOKENS.dalek],
+                    [1, 'Ashad, the Lone Cyberman'], [1, 'Cult of Skaro'], [10, 'Cyberman Patrol'], [10, 'Cybermen Squadron'],
+                    [10, 'Dalek Drone'], [10, 'Dalek Squadron'], [1, 'Davros, Dalek Creator'], [1, 'Missy'],
+                    [1, 'The Cyber-Controller'], [1, 'The Dalek Emperor'], [1, "The Master, Gallifrey's End"],
+                    [1, 'The Master, Multiplied'], [1, 'The Rani'], [1, 'The Valeyard'],
+                    [10, 'Blasphemous Act'], [15, 'Cyber Conversion'], [10, 'Cybership'], [10, 'Death in Heaven'], [5, 'Exterminate!']
+                ]
+            },
+            'horde:dnd-oozes': {
+                name: 'D&D Horde — Level 1: Oozes',
+                cards: [
+                    [38, 'Ooze', HORDE_TOKENS.ooze],
+                    [18, 'Expanding Ooze'], [2, 'Baleful Beholder'], [6, 'Acidic Slime'], [1, 'Biogenic Ooze'], [13, 'Gelatinous Cube'],
+                    [1, 'Ravenous Slime'], [1, 'Predator Ooze'], [2, 'Sludge Monster'], [1, 'Uchuulon'],
+                    [1, 'Aeve, Progenitor Ooze'], [1, 'Slurrk, All-Ingesting'],
+                    [1, 'Arms of Hadar'], [1, 'Creeping Renaissance'], [2, 'Crippling Fear'], [1, 'Power Word Kill'],
+                    [6, 'Slime Against Humanity'], [2, 'Split the Party'], [1, 'Gutter Grime'], [1, 'March of the World Ooze']
+                ]
+            },
+            'horde:dnd-goblins-skeletons': {
+                name: 'D&D Horde — Level 2: Goblins & Skeletons',
+                cards: [
+                    [55, 'Goblin', HORDE_TOKENS.goblin], [4, 'Goblin Wizard', HORDE_TOKENS.goblinWizard],
+                    [25, 'Stingscourger'], [4, 'Goblin Arsonist'], [11, 'Putrid Goblin'], [2, 'Scuzzback Marauders'],
+                    [9, 'Skeleton Archer'], [1, 'Persistent Specimen'], [14, 'Carnage Gladiator'], [3, 'Ankle Shanker'],
+                    [1, 'Goblin Trashmaster'], [1, 'Death Tyrant'], [5, 'Gut, True Soul Zealot'],
+                    [1, 'Bladewing, Deathless Tyrant'], [1, 'Krenko, Mob Boss'],
+                    [10, 'Arms of Hadar'], [1, 'Austere Command'], [1, 'Rampage of the Clans'], [1, 'Vandalblast'],
+                    [12, 'Empty the Warrens'], [8, 'Goblin Grenade'], [12, 'Trumpet Blast'], [4, 'Turn to Slag'],
+                    [5, 'Goblin War Drums'], [7, 'Skeletal Swarming'], [2, 'Rite of the Dragoncaller'], [2, 'Gruul War Chant']
+                ]
+            },
+            'horde:dnd-giants-dragons': {
+                name: 'D&D Horde — Level 3: Giants & Dragons',
+                cards: [
+                    [70, 'Giant Wizard', HORDE_TOKENS.giantWizard],
+                    [12, 'Baleful Beholder'], [6, 'Rimeshield Frost Giant'], [5, 'Benthic Giant'], [4, 'Cinderheart Giant'],
+                    [8, 'Writhing Necromass'], [8, 'Sparktongue Dragon'], [8, 'Noxious Dragon'], [8, 'Borderland Behemoth'],
+                    [8, 'Sunrise Sovereign'], [5, 'Quakebringer'], [3, 'Calamity Bearer'], [1, 'Palisade Giant'], [1, "Kalemne's Captain"],
+                    [1, 'Xanathar, Guild Kingpin'], [1, 'Storvald, Frost Giant Jarl'], [1, 'Icingdeath, Frost Tyrant'],
+                    [20, 'Arms of Hadar'], [3, 'Eyes of the Beholder'], [4, 'Squash'], [1, 'Vandalblast'], [3, 'Slaughter the Strong'],
+                    [8, 'Split the Party'], [1, 'Seismic Stomp'], [8, 'You Come to a River'], [1, "Twilight's Call"], [1, 'Campfire']
+                ]
+            },
+            'horde:eldrazi-titans': {
+                name: 'Eldrazi Titans Horde',
+                cards: [
+                    [150, 'Eldrazi Scion', HORDE_TOKENS.eldraziScion],
+                    [15, 'Eldrazi Skyspawner'], [3, 'Eldrazi Devastator'], [12, "Ulamog's Crusher"],
+                    [8, 'Artisan of Kozilek'], [7, 'Bane of Bala Ged'], [7, 'Birthing Hulk'], [4, 'Breaker of Armies'],
+                    [4, 'Decimator of the Provinces'], [10, 'Desolation Twin'], [3, 'Eldrazi Ravager'], [8, 'Flayer Drone'],
+                    [1, 'Hideous Taskmaster'], [1, 'It That Betrays'], [2, 'Pathrazer of Ulamog'], [6, 'Reality Smasher'],
+                    [1, 'Sire of Stagnation'], [4, "Titans' Vanguard"], [1, 'Twins of Discord'], [5, 'Vile Aggregate'],
+                    [1, 'Void Winnower'], [5, 'World Breaker'],
+                    [6, 'All Is Dust'], [3, 'Extinction Event'], [2, 'Overcome'], [4, 'Overrun'], [4, 'Overwhelming Stampede'],
+                    [5, 'Eldrazi Monument'], [1, 'Eldrazi Conscription'], [4, 'Everlasting Torment'], [4, 'Molten Nursery'], [2, 'Tainted Remedy'],
+                    [1, 'Emrakul, the Aeons Torn'], [1, 'Emrakul, the World Anew'], [1, 'Kozilek, Butcher of Truth'],
+                    [1, 'Kozilek, the Broken Reality'], [1, 'Kozilek, the Great Distortion'], [1, 'Ulamog, the Ceaseless Hunger'],
+                    [1, 'Ulamog, the Defiler'], [1, 'Ulamog, the Infinite Gyre']
+                ]
+            },
+            'horde:humans-and-godzilla': {
+                name: 'Humans and Godzilla Horde',
+                cards: [
+                    [200, 'Human Soldier', HORDE_TOKENS.humanSoldier],
+                    [1, 'Ghalta, Primal Hunger'], [1, 'Kogla and Yidaro'], [1, 'Kogla, the Titan Ape'], [1, 'Luminous Broodmoth'],
+                    [1, 'Titanoth Rex'], [1, 'Void Beckoner'], [1, 'Yidaro, Wandering Monster'], [1, 'Zilortha, Strength Incarnate'],
+                    [3, 'Anim Pakal, Thousandth Moon'], [1, 'General Kudro of Drannith'], [15, 'Gryff Rider'], [7, 'Gryffwing Cavalry'],
+                    [1, 'Jirina Kudro'], [1, 'Katilda and Lier'], [1, 'King Darien XLVIII'], [9, 'Knights of Dol Amroth'],
+                    [1, 'Kyler, Sigardian Emissary'], [3, 'Odric, Lunarch Marshal'], [15, 'Parish-Blade Trainee'], [10, 'Precinct Captain'],
+                    [4, 'Savior of Ollenbock'], [1, 'Torens, Fist of the Angels'], [1, 'Trynn, Champion of Freedom'],
+                    [5, "Captain's Call"], [1, 'Descend upon the Sinful'], [1, 'Divine Sacrament'], [4, 'Glorious Anthem'],
+                    [5, 'Increasing Devotion'], [2, 'Planar Cleansing'], [1, 'Play of the Game']
+                ]
+            },
+            'horde:krakens': {
+                name: 'Krakens Horde',
+                cards: [
+                    [90, 'Tentacle', HORDE_TOKENS.tentacle], [20, 'Squid', HORDE_TOKENS.squid],
+                    [64, 'Kraken (1/1)', HORDE_TOKENS.kraken11], [6, 'Kraken (8/8)', HORDE_TOKENS.kraken88], [4, 'Kraken (9/9)', HORDE_TOKENS.kraken99],
+                    [1, 'Tidal Influence'], [1, 'Ominous Seas'],
+                    [1, 'Marit Lage', { set: 'tm3c', cn: '11', isToken: false }],
+                    [1, 'Koma, Cosmos Serpent'], [1, 'Runo Stromkirk'], [1, 'Wrexial, the Risen Deep'], [1, 'Monstrosity of the Lake'],
+                    [1, 'Gyruda, Doom of Depths'], [1, 'The Watcher in the Water'], [1, 'Octavia, Living Thesis'], [8, 'Tromokratis'],
+                    [1, 'Brinelin, the Moon Kraken'], [1, 'Slinn Voda, the Rising Deep'],
+                    [1, 'Serpent of Yawning Depths'], [3, 'Denizen of the Deep'], [2, 'Inkwell Leviathan'], [2, 'Elder Deep-Fiend'],
+                    [2, 'Fleet Swallower'], [1, 'Frost Fair Lure Fish'], [1, 'Aboleth Spawn'], [17, "Man-o'-War"],
+                    [13, 'Nadir Kraken'], [2, 'Reservoir Kraken'], [2, 'Shipbreaker Kraken'], [1, 'Spawning Kraken'],
+                    [12, 'Tolarian Kraken'], [4, 'Hullbreaker Horror'], [1, 'Kederekt Leviathan'], [2, 'Stormtide Leviathan'],
+                    [2, 'Nemesis of Reason'], [4, 'Tidal Terror'], [4, 'Chasm Skulker'], [6, 'Colossal Whale'],
+                    [3, 'Reef Worm'], [10, 'Rot-Tide Gargantua'],
+                    [3, 'Whelming Wave'], [2, 'Devastation Tide'], [3, 'Sunken City']
+                ]
+            },
+            'horde:hyrule': {
+                name: 'Legend of Zelda: Hyrule Horde',
+                cards: [
+                    [3, 'Construct', HORDE_TOKENS.construct], [2, 'Skeleton', HORDE_TOKENS.skeleton], [1, 'Ninja', HORDE_TOKENS.ninja],
+                    [3, 'Dragon', HORDE_TOKENS.dragon], [4, 'Golem', HORDE_TOKENS.golem], [28, 'Goblin', HORDE_TOKENS.goblin],
+                    [4, 'Blood Moon'],
+                    [1, 'Kothophed, Soul Hoarder'], [1, 'Ryusei, the Falling Star'], [1, 'Gyrus, Waker of Corpses'],
+                    [1, 'Muldrotha, the Gravetide'], [1, 'Yargle and Multani'], [1, 'Yargle, Glutton of Urborg'],
+                    [1, 'Thunder Dragon'], [2, 'Earth-Cult Elemental'], [2, 'Nyxborn Marauder'], [2, 'Rage-Scarred Berserker'],
+                    [2, 'Troll Warrior'], [2, 'Scab-Clan Giant'], [2, 'Quakebringer'], [1, 'Enraged Giant'], [2, 'Fleshpulper Giant'],
+                    [1, 'Cyclops Gladiator'], [2, 'Bone Pit Brute'], [2, 'Calamity Bearer'], [1, 'Carnage Gladiator'],
+                    [1, 'Clackbridge Troll'], [1, 'Outland Colossus'],
+                    [1, 'Siege-Gang Commander'], [1, 'Goblin Chainwhirler'], [2, 'Goblin Shortcutter'],
+                    [1, 'Dagger Caster'], [1, 'Gloryscale Viashino'], [6, 'Rubblebelt Runner'], [3, 'Viashino Pyromancer'],
+                    [4, 'Corrosive Ooze'], [5, 'Trygon Predator'], [1, 'Polis Crusher'],
+                    [2, 'Cavalcade of Calamity'], [2, 'Ferocity of the Wilds'], [2, 'Gloom'], [1, 'Subterranean Tremors'],
+                    [1, 'Tranquility'], [1, 'Vandalblast'],
+                    [1, 'Go-Shintai of Ancient Wars'], [1, 'Go-Shintai of Boundless Vigor'], [1, 'Go-Shintai of Hidden Cruelty'],
+                    [1, 'Go-Shintai of Lost Wisdom'], [1, 'Go-Shintai of Shared Purpose'], [1, 'Honden of Cleansing Fire'],
+                    [1, 'Honden of Infinite Rage'], [1, "Honden of Life's Web"], [1, 'Honden of Seeing Winds'],
+                    [1, 'Sanctum of All'], [1, 'Sanctum of Calm Waters'], [1, 'Sanctum of Fruitful Harvest'],
+                    [1, 'Sanctum of Shattered Heights'], [1, 'Sanctum of Stone Fangs'], [1, 'Sanctum of Tranquil Light']
+                ]
+            },
+            'horde:lotr-saruman': {
+                name: 'LoTR Two Towers — Saruman',
+                cards: [
+                    [65, 'Orc Army', HORDE_TOKENS.orcArmy],
+                    [1, 'Saruman, the White Hand'], [1, "The Balrog, Durin's Bane"], [8, 'Uglúk of the White Hand'],
+                    [1, 'Saruman of Many Colors'], [2, 'Saruman the White'], [2, 'Gothmog, Morgul Lieutenant'],
+                    [5, 'Gríma Wormtongue'], [1, "Gríma, Saruman's Footman"], [1, 'Shagrat, Loot Bearer'],
+                    [7, 'The Mouth of Sauron'], [1, 'Fires of Mount Doom'],
+                    [2, 'Assault on Osgiliath'], [5, 'Bitter Downfall'], [1, 'Blasphemous Act'], [6, 'Cast into the Fire'],
+                    [1, 'Dreadful as the Storm'], [1, 'Extract from Darkness'], [3, 'Feed the Swarm'], [1, 'Fear, Fire, Foes!'],
+                    [6, 'Fire of Orthanc'], [3, 'Flame of Anor'], [7, 'Foray of Orcs'], [6, 'Isolation at Orthanc'],
+                    [1, 'Languish'], [9, 'Lash of the Balrog'], [1, 'Lidless Gaze'], [1, 'Orcish Medicine'],
+                    [1, 'Reanimate'], [14, 'Rise of the Witch-king'], [1, 'Shadow of the Enemy'], [2, 'Smite the Deathless'],
+                    [1, 'Subjugate the Hobbits'], [3, 'Surrounded by Orcs'], [1, 'Taunt from the Rampart'],
+                    [1, 'Too Greedily, Too Deep'], [5, 'Treason of Isengard'], [1, 'Wake the Dragon'],
+                    [3, 'Barrow-Blade'], [9, 'Crude Bent Blade'], [4, 'Goblin Plate Mail'],
+                    [7, 'Fiery Inscription'], [2, 'Call of the Ring'], [3, 'Book of Mazarbul'], [1, 'Fall of Cair Andros'],
+                    [1, 'In the Darkness Bind Them'], [3, 'Leyline of Punishment'], [1, 'March from the Black Gate'],
+                    [3, 'Morgul-Knife Wound'], [1, 'One Ring to Rule Them All'], [2, 'Storm of Saruman'], [1, 'The Bath Song'],
+                    [23, 'Goblin Assailant'], [1, 'Goblin Cratermaker'], [3, 'Goblin Dark-Dwellers'], [3, 'Guttersnipe'],
+                    [8, 'Mirkwood Bats'], [4, 'Misty Mountains Raider'], [3, 'Great Ugly-Looking Goblin'],
+                    [10, 'Uruk-hai Berserker'], [5, 'Willow-Wind']
+                ]
+            },
+            'horde:lotr-sauron': {
+                name: 'LoTR Two Towers — Sauron',
+                cards: [
+                    [77, 'Orc Army', HORDE_TOKENS.orcArmy], [28, 'Wraith', HORDE_TOKENS.wraith],
+                    [1, 'Sauron, the Dark Lord'], [1, 'Sauron, Lord of the Rings'], [1, 'Sauron, the Lidless Eye'],
+                    [1, 'Sauron, the Necromancer'], [1, 'Witch-king of Angmar'], [1, 'Witch-king, Bringer of Ruin'],
+                    [1, 'Grond, the Gatebreaker'], [1, 'Lord of the Nazgûl'], [1, 'The One Ring'],
+                    [1, 'Shelob, Child of Ungoliant'], [4, 'Gothmog, Morgul Lieutenant'], [4, 'Mauhúr, Uruk-hai Captain'],
+                    [18, 'Warg Rider'], [11, 'Corsairs of Umbar'], [3, 'Gruesome Scourger'], [11, 'Dunland Crebain'],
+                    [3, 'Easterling Vanguard'], [1, 'Goblin Cratermaker'], [3, 'Grishnákh, Brash Instigator'],
+                    [1, 'Hostage Taker'], [1, 'Inferno Titan'], [11, 'Merciless Executioner'], [6, 'Mordor Trebuchet'],
+                    [5, 'Moria Marauder'], [9, 'Nazgûl'], [8, 'Oliphaunt'], [4, 'Olog-hai Crusher'],
+                    [14, 'Orcish Siegemaster'], [1, 'Rampaging War Mammoth'], [3, 'Ringwraiths'], [1, 'Scourge of the Throne'],
+                    [6, 'Troll of Khazad-dûm'], [10, 'Uruk-hai Berserker'], [10, 'Voracious Fell Beast'], [12, 'Warbeast of Gorgoroth'],
+                    [1, 'Living Death'], [1, 'Decree of Pain'], [1, 'Horses of the Bruinen'], [6, "Sam's Desperate Rescue"],
+                    [4, 'The Black Breath'], [4, 'Claim the Precious'], [2, 'Breaking of the Fellowship'], [4, "Ranger's Firebrand"],
+                    [1, 'Thorn of Amethyst'], [3, 'One Ring to Rule Them All'], [1, 'In the Darkness Bind Them']
+                ]
+            },
+            'horde:phyrexian': {
+                name: 'Phyrexian Horde',
+                commonAsToken: true,
+                cards: [
+                    [5, 'Apostle of Invasion'], [5, 'Basilica Shepherd'], [22, 'Blightbelly Rat'], [2, 'Bloated Contaminator'],
+                    [13, 'Bonepicker Skirge'], [11, 'Branchblight Stalker'], [1, 'Brimaz, Blight of Oreskos'], [8, 'Cephalopod Sentry'],
+                    [2, 'Chrome Host Seedshark'], [11, 'Chrome Prowler'], [4, 'Cinderslash Ravager'], [1, 'Contaminant Grafter'],
+                    [12, 'Crawling Chorus'], [1, 'Drivnod, Carnage Dominus'], [12, 'Duelist of Deep Faith'], [1, 'Elesh Norn'],
+                    [1, 'Elesh Norn, Grand Cenobite'], [1, 'Elesh Norn, Mother of Machines'], [1, 'Essence of Orthodoxy'],
+                    [1, 'Etali, Primal Conqueror'], [10, 'Flensing Raptor'], [1, 'Glissa, Herald of Predation'],
+                    [1, 'Graaz, Unstoppable Juggernaut'], [11, 'Ichorspit Basilisk'], [10, 'Incisor Glider'],
+                    [1, 'Ixhel, Scion of Atraxa'], [12, "Malcator's Watcher"], [1, 'Melira, the Living Cure'],
+                    [1, 'Mondrak, Glory Dominus'], [5, 'Necrosquito'], [4, 'Paladin of Predation'], [4, 'Phyrexian Censor'],
+                    [3, 'Phyrexian Obliterator'], [3, 'Phyrexian Vindicator'], [5, 'Plague Nurse'], [1, 'Sheoldred'],
+                    [1, 'Sheoldred, Whispering One'], [10, "Sheoldred's Headcleaver"], [11, 'Shrapnel Slinger'],
+                    [5, 'Skyscythe Engulfer'], [6, 'Slaughter Singer'], [9, 'Stinging Hivemaster'], [2, 'Tainted Observer'],
+                    [1, 'Tyrranax Rex'], [4, 'Venerated Rotpriest'], [4, 'Vivisection Evangelist'], [9, 'Voidwing Hybrid'],
+                    [1, 'Vorinclex'], [1, 'Zopandrel, Hunger Dominus'],
+                    [6, 'Annihilating Glare'], [5, 'Hazardous Blast'], [6, 'Mesmerizing Dose'], [1, "Norn's Decree"],
+                    [5, 'Noxious Assault'], [3, 'Sculpted Perfection'], [1, 'Sunfall'], [14, 'Vanish into Eternity'],
+                    [4, "White Sun's Twilight"], [3, 'Mirrex']
+                ]
+            },
+            'horde:slivers': {
+                name: 'Slivers Horde',
+                cards: [
+                    [170, 'Metallic Sliver (Token)', HORDE_TOKENS.metallicSliver],
+                    [1, 'Sliver Hivelord'], [1, 'Sliver Legion'], [1, 'Sliver Overlord'], [1, 'Sliver Queen'], [1, 'The First Sliver'],
+                    [2, 'Battering Sliver'], [2, 'Belligerent Sliver'], [2, 'Bonesplitter Sliver'], [4, 'Brood Sliver'],
+                    [5, 'Cleaving Sliver'], [2, 'Crystalline Sliver'], [4, 'Diffusion Sliver'], [3, 'Fungus Sliver'],
+                    [3, 'Fury Sliver'], [4, 'Groundshaker Sliver'], [2, 'Harmonic Sliver'], [2, 'Horned Sliver'],
+                    [6, 'Lancer Sliver'], [5, 'Lavabelly Sliver'], [3, 'Leeching Sliver'], [1, 'Megantic Sliver'],
+                    [10, 'Metallic Sliver'], [2, 'Might Sliver'], [2, 'Muscle Sliver'], [3, 'Predatory Sliver'],
+                    [2, 'Pulmonic Sliver'], [1, 'Shadow Sliver'], [3, 'Shifting Sliver'], [2, 'Sidewinder Sliver'],
+                    [2, 'Sinew Sliver'], [2, 'Soul Shatter'], [1, 'Spined Sliver'], [2, 'Spiteful Sliver'],
+                    [4, 'Steelform Sliver'], [4, 'Striking Sliver'], [3, 'Talon Sliver'], [4, 'Tempered Sliver'],
+                    [2, 'Thorncaster Sliver'], [4, 'Two-Headed Sliver'], [2, 'Vampiric Sliver'], [3, 'Venom Sliver'],
+                    [2, 'Virulent Sliver'], [1, 'Watcher Sliver'], [5, 'Winged Sliver'],
+                    [2, 'Barter in Blood'], [5, 'Crackling Doom'], [2, 'Destructive Flow'], [1, 'Necrotic Hex'],
+                    [1, 'Simplify'], [1, 'Tranquility'], [1, "Vona's Hunger"], [1, 'Wave of Vitriol']
+                ]
+            },
+            'horde:stranger-things': {
+                name: 'Stranger Things Horrors Horde',
+                cards: [
+                    [28, 'Eldrazi Horror', HORDE_TOKENS.eldraziHorror], [70, 'Horror', HORDE_TOKENS.horror],
+                    [1, 'Mind Flayer, the Shadow', { set: 'sld', cn: '340', isToken: false }],
+                    [1, 'Armageddon Clock'],
+                    [1, 'Vecna', { set: 'tafr', cn: '8', isToken: false }],
+                    [1, 'Arvinox, the Mind Flail'], [1, 'Nihiloor'], [1, 'Obosh, the Preypiercer'],
+                    [1, 'Solphim, Mayhem Dominus'], [1, 'Umbris, Fear Manifest'], [1, 'Yarok, the Desecrated'], [1, 'Zellix, Sanity Flayer'],
+                    [10, 'Sinuous Vermin'], [5, 'Squirming Mass'], [8, 'Phyrexian Rager'], [7, 'Slum Reaper'],
+                    [1, 'Dauthi Horror'], [4, 'Douser of Lights'], [5, 'First-Sphere Gargantua'], [2, 'Frightcrawler'],
+                    [4, 'Gloom Sower'], [2, 'Graven Abomination'], [6, 'Infectious Horror'],
+                    [2, 'Ravenous Chupacabra'], [2, 'Abyssal Horror'], [1, 'Brainstealer Dragon'], [4, 'Consuming Aberration'],
+                    [1, 'Cosmic Horror'], [5, 'Dark Hatchling'], [10, 'Despoiler of Souls'], [14, 'Dinrova Horror'],
+                    [2, 'Dread Slaver'], [3, 'Dusk Mangler'], [2, 'Elder Brain'], [2, 'Faceless Devourer'],
+                    [1, "Geralf's Mindcrusher"], [2, 'Guiltfeeder'], [1, 'Intellect Devourer'], [1, "Laquatus's Champion"],
+                    [7, 'Lashweed Lurker'], [8, 'Mage Hunter'], [2, 'Mesmeric Fiend'], [2, 'Mind Flayer'],
+                    [2, 'Mindslicer'], [1, 'Mindwrack Liege'], [2, 'Morkrut Necropod'], [1, 'Necroplasm'],
+                    [1, 'Necrotic Ooze'], [4, 'Netherborn Phalanx'], [4, 'Nighthowler'], [1, 'Nihilith'],
+                    [1, 'Patchwork Crawler'], [5, 'Screaming Swarm'], [2, 'Sewer Nemesis'], [4, 'Shambling Remains'],
+                    [2, 'Sludge Monster'], [1, 'Uchuulon'], [1, 'Void Maw'], [1, 'Wharf Infiltrator'],
+                    [3, 'Breach the Multiverse'], [3, "Demogorgon's Clutches"], [1, 'Dredge the Mire'], [3, 'Extract from Darkness'],
+                    [2, 'From the Catacombs'], [1, 'Grave Upheaval'], [3, 'Visions of Dread'], [1, "Yawgmoth's Vile Offering"],
+                    [1, 'Curse of Unbinding'], [1, "Debtors' Knell"], [1, 'Endless Evil'], [3, 'Enslave'],
+                    [1, 'Grafted Identity'], [2, "Minion's Return"], [1, 'Persuasion']
+                ]
+            },
+            'horde:vampires': {
+                name: 'Vampire Horde',
+                cards: [
+                    [145, 'Vampire', HORDE_TOKENS.vampire], [5, 'Vampire Knight', HORDE_TOKENS.vampireKnight],
+                    [1, 'Anowon, the Ruin Sage'], [1, 'Arvad the Cursed'], [1, 'Ascendant Evincar'], [1, 'Astarion, the Decadent'],
+                    [1, 'Drana, Kalastria Bloodchief'], [1, 'Drana, Liberator of Malakir'], [1, 'Drana, the Last Bloodchief'],
+                    [1, 'Edgar Markov'], [1, 'Edgar, Charmed Groom'], [1, 'Elenda, the Dusk Rose'], [1, 'Etrata, the Silencer'],
+                    [1, 'Evelyn, the Covetous'], [1, 'Kalitas, Bloodchief of Ghet'], [1, 'Kalitas, Traitor of Ghet'],
+                    [1, 'Lord Xander, the Collector'], [1, 'Olivia Voldaren'], [1, 'Olivia, Crimson Bride'],
+                    [1, 'Timothar, Baron of Bats'], [1, 'Vito, Thorn of the Dusk Rose'], [1, 'Zagras, Thief of Heartbeats'],
+                    [10, 'Blood Artist'], [8, 'Butcher of Malakir'], [3, 'Captivating Vampire'], [23, 'Child of Night'],
+                    [1, 'Eldrazi Monument'], [7, 'Indulgent Aristocrat'], [8, 'Innocent Traveler'], [3, "Olivia's Wrath"],
+                    [3, 'Patron of the Vein'], [8, 'Rakish Heir'], [1, 'Ruinous Ultimatum'], [7, 'Sanguine Bond'],
+                    [1, 'Shared Animosity'], [4, 'Stensia Masquerade'], [7, 'Stromkirk Captain'], [18, 'Vampire Envoy'],
+                    [10, 'Vampire Nighthawk'], [3, 'Vampire Nocturnus'], [5, "Vampires' Vengeance"]
+                ]
+            },
+            'horde:walking-dead': {
+                name: 'The Walking Dead Horde',
+                cards: [
+                    [139, 'Zombie', HORDE_TOKENS.zombie], [11, 'Zombie (Decayed)', HORDE_TOKENS.zombieDecayed], [30, 'Zombie Giant', HORDE_TOKENS.zombieGiant],
+                    [1, 'Geth, Lord of the Vault'], [1, 'Jarad, Golgari Lich Lord'], [1, 'Josu Vess, Lich Knight'],
+                    [1, 'Mikaeus, the Unhallowed'], [1, 'Nekusar, the Mindrazer'], [1, 'Nevinyrral, Urborg Tyrant'],
+                    [1, 'Storrev, Devkarin Lich'], [1, 'Thraximundar'], [4, 'Tormod, the Desecrator'], [1, 'Wilhelt, the Rotcleaver'],
+                    [4, 'Corpse Knight'], [3, 'Diregraf Colossus'], [3, "Ghoulcaller's Harvest"], [3, 'Gravedigger'],
+                    [5, 'Gray Merchant of Asphodel'], [2, "Liliana's Reaver"], [5, 'Lotleth Giant'], [10, 'Moaning Wall'],
+                    [3, 'Noxious Ghoul'], [2, 'Plague Belcher'], [1, 'Raving Dead'], [2, 'Soulless One'],
+                    [2, 'Unbreathing Horde'], [20, 'Undead Servant'], [2, 'Vengeful Dead'], [6, 'Wayward Servant'],
+                    [1, 'Lord of the Accursed'], [1, 'Grave Titan'], [1, 'Hordewing Skaab'], [4, 'Death Baron'], [4, 'Diregraf Captain'],
+                    [3, 'Army of the Damned'], [6, 'Plague Wind'], [1, 'Entreat the Dead'], [2, "Ghouls' Night Out"],
+                    [8, 'Gravepurge'], [4, 'Echoing Return'], [4, 'Living Death'], [1, 'Necromantic Selection'],
+                    [1, 'Necrotic Hex'], [1, 'Rise of the Dark Realms'], [2, 'Zombie Apocalypse'],
+                    [1, 'Call to the Grave'], [2, 'Endless Ranks of the Dead'], [4, 'Everlasting Torment'], [4, 'Graf Harvest'],
+                    [2, 'Grave Betrayal'], [2, "Liliana's Mastery"], [1, 'Open the Graves'], [2, 'Tainted Remedy']
+                ]
+            }
         };
 
         const MODES = {
@@ -280,7 +626,25 @@
                 desc: 'A cooperative multiplayer format where Survivors team up to survive an automated Horde deck of tokens and spells.',
                 query: '(legal:vintage or t:token)',
                 actionLabel: 'Take Horde Turn',
-                presets: []
+                presets: [
+                    { name: 'Zombies Horde (300)', query: 'horde:zombies' },
+                    { name: 'Angels and Demons Horde (306)', query: 'horde:angels-and-demons' },
+                    { name: 'Dr. Who Cyberman Horde (300)', query: 'horde:dr-who-cyberman' },
+                    { name: 'D&D Horde — Lv. 1: Oozes (100)', query: 'horde:dnd-oozes' },
+                    { name: 'D&D Horde — Lv. 2: Goblins & Skeletons (202)', query: 'horde:dnd-goblins-skeletons' },
+                    { name: 'D&D Horde — Lv. 3: Giants & Dragons (200)', query: 'horde:dnd-giants-dragons' },
+                    { name: 'Eldrazi Titans Horde (301)', query: 'horde:eldrazi-titans' },
+                    { name: 'Humans and Godzilla Horde (300)', query: 'horde:humans-and-godzilla' },
+                    { name: 'Krakens Horde (307)', query: 'horde:krakens' },
+                    { name: 'Legend of Zelda: Hyrule Horde (124)', query: 'horde:hyrule' },
+                    { name: 'LoTR Two Towers — Saruman (280)', query: 'horde:lotr-saruman' },
+                    { name: 'LoTR Two Towers — Sauron (303)', query: 'horde:lotr-sauron' },
+                    { name: 'Phyrexian Horde (300)', query: 'horde:phyrexian' },
+                    { name: 'Slivers Horde (305)', query: 'horde:slivers' },
+                    { name: 'Stranger Things Horrors Horde (294)', query: 'horde:stranger-things' },
+                    { name: 'Vampire Horde (300)', query: 'horde:vampires' },
+                    { name: 'The Walking Dead Horde (328)', query: 'horde:walking-dead' }
+                ]
             }
         };
 
@@ -343,6 +707,7 @@
                 state.discard = [];
                 state.activeCard = null;
                 state.playLog = [];
+                state.selectedPreset = '';
                 state.horde = null;
                 this.render();
             },
@@ -354,6 +719,7 @@
                 state.searchQuery = '';
                 state.deck = [];
                 state.discard = [];
+                state.selectedPreset = '';
                 state.horde = null;
                 state.gridView = (modeId === 'chaos' || modeId === 'horde') ? 'zoom-out' : 'normal';
                 this.searchCards('');
@@ -387,12 +753,89 @@
             async loadPresetDeck(query) {
                 if (!query) return;
                 
+                state.selectedPreset = query;
                 state.isLoadingPreset = true;
                 this.render();
                 
                 try {
-                    const presetList = PRESET_DATA[query];
-                    if (presetList) {
+                    const hordePreset = HORDE_PRESETS[query];
+                    if (hordePreset) {
+                        const entries = hordePreset.cards.map(([qty, label, opts]) => ({
+                            qty,
+                            label,
+                            set: opts?.set || null,
+                            cn: opts?.cn || null,
+                            isToken: typeof opts?.isToken === 'boolean' ? opts.isToken : null
+                        }));
+
+                        const chunks = [];
+                        for (let i = 0; i < entries.length; i += 75) {
+                            chunks.push(entries.slice(i, i + 75));
+                        }
+
+                        const newDeck = [];
+                        for (const chunk of chunks) {
+                            const identifiers = chunk.map(e =>
+                                (e.set && e.cn)
+                                    ? { set: e.set, collector_number: e.cn }
+                                    : { name: e.label }
+                            );
+                            const response = await fetch('https://api.scryfall.com/cards/collection', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ identifiers })
+                            });
+
+                            if (response.ok) {
+                                const data = await response.json();
+                                const matched = new Set();
+
+                                // Match exact set/collector_number entries first so token/creature homonyms never collide
+                                const orderedCards = data.data || [];
+                                for (const card of orderedCards) {
+                                    if (!(card.image_uris || (card.card_faces && card.card_faces[0].image_uris))) continue;
+
+                                    const cardSet = (card.set || '').toLowerCase();
+                                    const cardCn = String(card.collector_number || '').toLowerCase();
+                                    const cardNameLower = card.name.toLowerCase();
+                                    const frontFaceLower = cardNameLower.split(' // ')[0];
+
+                                    let entry = chunk.find(e =>
+                                        !matched.has(e) && e.set && e.cn &&
+                                        e.set.toLowerCase() === cardSet && String(e.cn).toLowerCase() === cardCn
+                                    );
+                                    if (!entry) {
+                                        entry = chunk.find(e =>
+                                            !matched.has(e) && !e.set &&
+                                            (e.label.toLowerCase() === cardNameLower || e.label.toLowerCase() === frontFaceLower)
+                                        );
+                                    }
+                                    if (!entry) continue;
+                                    matched.add(entry);
+
+                                    const prepared = { ...card };
+                                    if (entry.set && entry.cn && entry.label !== card.name) {
+                                        prepared.name = entry.label;
+                                    }
+                                    if (typeof entry.isToken === 'boolean') {
+                                        prepared._isHordeToken = entry.isToken;
+                                    } else if (hordePreset.commonAsToken && (card.rarity || '').toLowerCase() === 'common') {
+                                        prepared._isHordeToken = true;
+                                    }
+
+                                    for (let q = 0; q < entry.qty; q++) {
+                                        newDeck.push({ ...prepared });
+                                    }
+                                }
+                            }
+                        }
+
+                        state.deck = newDeck;
+                        const tokCount = state.deck.filter(c => this.isTokenCard(c)).length;
+                        const spellCount = state.deck.length - tokCount;
+                        this.showNotification(`Loaded ${hordePreset.name}: ${state.deck.length} cards (${tokCount} tokens, ${spellCount} spells).`);
+                    } else if (PRESET_DATA[query]) {
+                        const presetList = PRESET_DATA[query];
                         // Use the exact match collection endpoint to build the preset to ensure accuracy
                         const requests = presetList.map(name => ({ name: name }));
                         const chunks = [];
@@ -1374,18 +1817,19 @@
 
                 let presetHtml = '';
                 if (state.mode.presets && state.mode.presets.length > 0) {
+                    const presetLabel = isHorde ? 'Load Horde Preset Deck' : 'Load Official Deck';
                     presetHtml = `
-                        <div class="mb-4">
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Load Official Deck</label>
+                        <div class="mb-4 flex-shrink-0">
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">${presetLabel}</label>
                             <div class="relative flex">
-                                <select id="presetSelect" class="w-full appearance-none bg-slate-800 border border-slate-700 rounded-l-xl py-2 px-3 text-sm text-white focus:outline-none focus:border-indigo-500 cursor-pointer">
+                                <select id="presetSelect" onchange="state.selectedPreset = this.value" class="w-full appearance-none bg-slate-800 border border-slate-700 rounded-l-xl py-2 pl-3 pr-8 text-sm text-white focus:outline-none focus:border-indigo-500 cursor-pointer truncate">
                                     <option value="">Select a preset...</option>
-                                    ${state.mode.presets.map(p => `<option value="${p.query}">${p.name}</option>`).join('')}
+                                    ${state.mode.presets.map(p => `<option value="${p.query}" ${state.selectedPreset === p.query ? 'selected' : ''}>${this.escapeHtml(p.name)}</option>`).join('')}
                                 </select>
                                 <div class="pointer-events-none absolute inset-y-0 right-10 flex items-center px-2 text-slate-400">
                                     <i data-lucide="chevron-down" class="w-4 h-4"></i>
                                 </div>
-                                <button onclick="app.loadPresetDeck(document.getElementById('presetSelect').value)" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-r-xl border-y border-r border-slate-700 transition-colors flex items-center justify-center" ${state.isLoadingPreset ? 'disabled' : ''}>
+                                <button onclick="app.loadPresetDeck(document.getElementById('presetSelect').value)" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-r-xl border-y border-r border-slate-700 transition-colors flex items-center justify-center flex-shrink-0" ${state.isLoadingPreset ? 'disabled' : ''} title="Load selected preset deck">
                                     ${state.isLoadingPreset ? '<div class="spinner w-4 h-4 border-2"></div>' : '<i data-lucide="download" class="w-4 h-4"></i>'}
                                 </button>
                             </div>
@@ -1402,14 +1846,14 @@
                     const spellCount = state.deck.length - tokenCount;
 
                     hordeBreakdownHtml = `
-                        <div class="flex items-center justify-between gap-2 mb-3 text-xs">
+                        <div class="flex items-center justify-between gap-2 mb-3 text-xs flex-shrink-0">
                             <span class="bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 px-2 py-1 rounded-md font-semibold flex-1 text-center">${tokenCount} Tokens</span>
                             <span class="bg-indigo-600/20 text-indigo-300 border border-indigo-500/40 px-2 py-1 rounded-md font-semibold flex-1 text-center">${spellCount} Spells</span>
                         </div>
                     `;
 
                     if (state.deck.length === 0) {
-                        deckHtml = `<div class="text-slate-500 text-sm text-center py-8 px-3 border-2 border-dashed border-slate-700 rounded-xl">Your Horde deck is empty.<br>Click cards or use <strong>Import List</strong>.<br><span class="text-xs text-slate-500 block mt-2">Standard: 60 tokens &amp; 40 spells.</span></div>`;
+                        deckHtml = `<div class="text-slate-500 text-sm text-center py-8 px-3 border-2 border-dashed border-slate-700 rounded-xl">Your Horde deck is empty.<br>Load a preset, click cards, or use <strong>Import List</strong>.<br><span class="text-xs text-slate-500 block mt-2">Standard: 60 tokens &amp; 40 spells (or 300-card EDH Horde).</span></div>`;
                     } else {
                         const groupedMap = new Map();
                         state.deck.forEach(card => {
@@ -1421,11 +1865,11 @@
                         });
                         const groups = Array.from(groupedMap.values());
 
-                        deckHtml = `<div class="flex flex-col gap-2 max-h-[34vh] overflow-y-auto hide-scrollbar pr-1" id="deckContainer">
+                        deckHtml = `<div class="flex flex-col gap-2 h-full overflow-y-auto hide-scrollbar pr-1" id="deckContainer">
                             ${groups.map(({ card, qty }) => {
                                 const isTok = this.isTokenCard(card);
                                 return `
-                                    <div class="bg-slate-800 p-2 rounded-lg border border-slate-700 flex flex-col gap-1.5">
+                                    <div class="bg-slate-800 p-2 rounded-lg border border-slate-700 flex flex-col gap-1.5 flex-shrink-0">
                                         <div class="flex items-center justify-between gap-1.5">
                                             <span class="text-xs font-bold px-1.5 py-0.5 rounded bg-slate-700 text-white flex-shrink-0">${qty}&times;</span>
                                             <span class="text-sm font-medium truncate flex-grow">${this.escapeHtml(card.name)}</span>
@@ -1449,7 +1893,7 @@
 
                     const groupLife = state.hordeConfig.survivorsCount * 20;
                     hordeSettingsHtml = `
-                        <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3 mb-4 space-y-2.5 text-xs">
+                        <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3 mb-4 space-y-2.5 text-xs flex-shrink-0">
                             <div class="flex items-center justify-between">
                                 <span class="text-slate-300 font-semibold">Survivors <span class="text-slate-400 font-normal">(${groupLife} life)</span></span>
                                 <div class="flex items-center gap-1.5">
@@ -1504,9 +1948,9 @@
                         </div>
                     </div>
                     
-                    <div class="w-full md:w-80 glass-panel border-l border-slate-700 flex flex-col p-6 shadow-2xl z-20">
+                    <div class="w-full md:w-80 glass-panel border-l border-slate-700 flex flex-col p-6 shadow-2xl z-20 overflow-hidden">
                         ${presetHtml}
-                        <div class="flex justify-between items-center mb-3 mt-2">
+                        <div class="flex justify-between items-center mb-3 mt-1 flex-shrink-0">
                             <h3 class="text-lg font-bold">Current Deck</h3>
                             <div class="flex items-center gap-2">
                                 <span class="bg-indigo-600/30 text-indigo-300 px-2 py-1 rounded-md text-xs font-bold border border-indigo-500/50">${state.deck.length} Cards</span>
@@ -1514,11 +1958,11 @@
                             </div>
                         </div>
                         ${hordeBreakdownHtml}
-                        <div class="flex-grow mb-4 overflow-hidden">
+                        <div class="flex-grow min-h-0 mb-4 overflow-hidden">
                             ${deckHtml}
                         </div>
                         ${hordeSettingsHtml}
-                        <button onclick="app.startGame()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-4 rounded-xl font-bold text-lg transition-colors shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2">
+                        <button onclick="app.startGame()" class="w-full flex-shrink-0 bg-indigo-600 hover:bg-indigo-500 text-white py-4 rounded-xl font-bold text-lg transition-colors shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2">
                             <i data-lucide="play" class="w-5 h-5"></i> Start Game
                         </button>
                     </div>
